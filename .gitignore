@@ -25,3 +25,4 @@ report/main.pdf
 *.snm
 *.vrb
 presentation/slides.pdf
+presentation/.preview/

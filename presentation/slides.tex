@@ -10,6 +10,8 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{booktabs}
+\usepackage{amssymb}
+\usepackage{array}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 \setbeamertemplate{navigation symbols}{}
@@ -243,8 +245,86 @@
 
 % =====================================================================
 \section{The code and its reproducibility}
-\begin{frame}{The code and its reproducibility}
-  To be completed.
+\newcommand{\good}{\textcolor{green!55!black}{\large$\checkmark$}}
+\newcommand{\bad}{\textcolor{red!75!black}{\large$\times$}}
+\newcommand{\mixed}{\textcolor{orange!90!black}{\large$\sim$}}
+
+\begin{frame}{TRAK as a piece of software}
+  \vspace{1mm}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{7.6cm}c@{}}
+    \toprule
+    \textbf{Question} & \textbf{Answer for TRAK} & \\
+    \midrule
+    Readable, documented code? & Compact, docstrings, comments that explain \emph{why}, continuous integration & \good \\
+    Installs as documented? & No: the GPU module \texttt{fast\_jl} no longer compiles with current tools & \bad \\
+    Fixed environment? & No pinned versions; CI only tests Python 3.8 to 3.10 & \bad \\
+    Do the tests check the paper's results? & Only LDS $> 0.05$, while the paper reaches about 0.5: a \textbf{failure detector} & \mixed \\
+    Can a precise version be cited? & No DOI; archived on Software Heritage only indirectly, via the Go package index & \mixed \\
+    \bottomrule
+  \end{tabular}
+  \takeaway{Well-written code, fragile environment.}
+\end{frame}
+
+\begin{frame}{Pseudocode versus implementation}
+  \small
+  Algorithm~1 is presented ``as implemented''. We compared it line by line with the code.
+  \par\vspace{2mm}
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw=structure.fg, rounded corners, fill=structure.fg!7, align=center, minimum height=1.45cm, text width=2.3cm, font=\footnotesize},
+      arr/.style={-{Stealth[length=2.5mm]}, thick, structure.fg},
+      same/.style={draw=green!50!black, rounded corners, fill=green!8, align=center, text width=2.3cm, font=\scriptsize, inner sep=3pt},
+      diff/.style={draw=orange!90!black, rounded corners, fill=orange!10, align=center, text width=2.3cm, font=\scriptsize, inner sep=3pt},
+      miss/.style={draw=red!75!black, rounded corners, fill=red!8, align=center, text width=2.3cm, font=\scriptsize, inner sep=3pt},
+      link/.style={thick, gray!60}, node distance=0.3cm]
+    \node[box] (a) {\textbf{1.} Train $M$ models on parts of $S$};
+    \node[box, right=of a] (b) {\textbf{2.} Gradient of each example};
+    \node[box, right=of b] (c) {\textbf{3.} Random projection};
+    \node[box, right=of c] (d) {\textbf{4.} Compare test and training};
+    \node[box, right=of d] (e) {\textbf{5.} Average, then soft-threshold};
+    \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d); \draw[arr] (d) -- (e);
+    \node[diff, below=0.4cm of a] (a2) {Not in the library: the user gives checkpoints};
+    \node[same, below=0.4cm of b] (b2) {As in the paper};
+    \node[diff, below=0.4cm of c] (c2) {On GPU: $\pm 1$, not Gaussian};
+    \node[same, below=0.4cm of d] (d2) {As in the paper};
+    \node[diff, below=0.4cm of e] (e2) {Each model \textbf{rescaled}, not described};
+    \node[miss, below=0.15cm of e2] (e3) {Soft-threshold \textbf{missing}};
+    \foreach \x in {a,b,c,d,e} \draw[link] (\x) -- (\x2);
+  \end{tikzpicture}
+  \par\vspace{1mm}
+  \scriptsize
+  \textcolor{green!50!black}{$\blacksquare$}~same as the paper \quad
+  \textcolor{orange!90!black}{$\blacksquare$}~different \quad
+  \textcolor{red!75!black}{$\blacksquare$}~missing
+  \takeaway{The code does not compute exactly the estimator of the paper.}
+\end{frame}
+
+\begin{frame}{Do these gaps matter?}
+  \vspace{-2mm}
+  \small
+  We measured each gap in our run of the authors' tutorial, with the LDS.
+  \par\vspace{2mm}
+  \centering
+  \begin{tikzpicture}[x=55cm, y=0.62cm, font=\footnotesize]
+    \foreach \y/\lab/\v/\col in {
+        4/{Library, as provided (5 checkpoints)}/0.090/structure.fg,
+        3/{+ soft-threshold (missing step)}/0.092/red!75!black,
+        2/{Plain average, as in the paper}/0.101/orange!90!black,
+        1/{Library with 1 checkpoint only}/0.044/gray} {
+      \node[anchor=east, align=right] at (-0.004,\y) {\lab};
+      \fill[\col] (0,\y-0.32) rectangle (\v,\y+0.32);
+      \node[anchor=west] at (\v+0.002,\y) {\textbf{\v}};
+    }
+    \draw[dashed, gray] (0.090,0.4) -- (0.090,4.6);
+    \draw (0,0.5) -- (0,4.5);
+  \end{tikzpicture}
+  \par\vspace{3mm}
+  \raggedright\footnotesize
+  For comparison, the paper reaches an LDS of about 0.5 with many models.
+  \takeaway{The missing step barely matters; the hidden rescaling lowers the LDS.}
 \end{frame}
 
 % =====================================================================

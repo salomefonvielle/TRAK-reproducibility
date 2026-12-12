@@ -107,8 +107,35 @@ The interest of these funders can therefore be explained by the research program
 
 However, the project is now barely maintained: the last release (version 0.3.2) dates from January 17, 2024, the last commit from November 18, 2024, and 170 of the 203 commits were made by a single author, Kristian Georgiev \cite{page_git}. This is typical of research software funded through grants: it is actively developed as long as its authors work on it, and tends to stall once they move on to other projects.
 
-\subsection{License}
+\subsection{Artifacts and licenses}
 \label{sec:license}
+\label{sec:artifacts}
+
+Table~\ref{tab:artifacts} lists what the authors provide, where it can be found and under which terms. These artifacts are assessed in Chapter~\ref{chap:code}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Artifact} & \textbf{Where} & \textbf{License} \\
+\midrule
+Source code & GitHub and PyPI \cite{page_git} & MIT \\
+\addlinespace
+Documentation: README, online documentation (installation, tutorials, reference of all functions), quickstart notebook on CIFAR-10 & GitHub repository, Read the Docs \cite{page_read_the_docs, trak_quickstart} & MIT, as part of the repository \\
+\addlinespace
+Paper, with the algorithm as pseudocode (Algorithm~1) & arXiv, and ICML proceedings (PMLR) \cite{original_paper} & arXiv distribution license; copyright of the authors and PMLR \\
+\addlinespace
+Datasets of the experiments (CIFAR-10, ImageNet, QNLI, MS COCO) & Their own websites & Their own terms; no explicit license for CIFAR-10 (Section~\ref{sec:fair}) \\
+\addlinespace
+For CIFAR-10 only: trained models, and the reference results needed to compute the LDS (margins of models retrained on random halves of the data, from 10,000 trained models) & Dropbox, through links in the quickstart notebook and the tests & None stated \\
+\addlinespace
+Figures to compare one's own results with: the main figure of the paper (Figure~\ref{fig:scatterplot_trak}), and the five most influential training images of three test images & Paper, and documentation & MIT when taken from the repository; the paper's terms otherwise \\
+\bottomrule
+\end{tabularx}
+\caption{Artifacts provided by the authors of TRAK.}
+\label{tab:artifacts}
+\end{table}
 
 The code of the TRAK project is released under a single license, the \textbf{MIT License}, as stated on their GitHub page \cite{page_git}:
 \begin{mdframed}

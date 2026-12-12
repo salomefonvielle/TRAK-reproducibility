@@ -1,0 +1,157 @@
+\chapter{The code and its reproducibility}
+\label{chap:code}
+\label{chap:tp3}
+
+\section{The software as a research artifact}
+\label{sec:criteria}
+
+\paragraph{Dependence on 3rd-party libraries}
+TRAK mainly relies on the standard PyTorch library, which is very stable. However, because standard PyTorch operations were not memory-efficient enough for the calculations of TRAK, the developers used their own custom made GPU code, which can be installed with \texttt{pip install traker[fast]}. This is the part that failed in our reproducibility experiment, because of tools that have evolved since 2023: recent versions of pip, which compile packages in isolation, and CUDA 13, which no longer supports the GPU generation targeted by the authors (see Section~\ref{sec:experiment}).
+
+% Does the software depend on 3rd-party libraries or services? How does this affect its reproducibility?
+
+\paragraph{Tests in the software.}
+The Git repository of TRAK contains a whole folder of test files which are compatible with the \texttt{pytest} command. Those tests make sure the behavior of functions and classes remains consistent after a code update, which is practical for a free software which could be enhanced by its own users. For example, \texttt{test\_jl} checks for the expected statistical properties of the projection used in the TRAK method. The marker \texttt{cuda} provided in \texttt{pytest.ini} also allows to run specifically CPU or GPU tests (since some tests require a compatible NVIDIA GPU). 
+
+% Does the software implement any tests (say, unit tests or others) to ensure
+% that the output artifacts don’t change after code updates?
+
+\paragraph{Software labelling.}
+Ten versions of TRAK have been released since March 19, 2023 (\texttt{TRAK v0.1.0}). The last version (\texttt{TRAK v0.3.2}) was released on January 17, 2024 \cite{page_git}. The semantic versioning \texttt{MAJOR.MINOR.PATCH} is rather respected: the contributors distinguish between bug fixes (patch) and more fundamental changes (although still ``minor'', such as the migration to PyTorch $\ge 2.0.0$). Although the paper associated with TRAK owns a DOI, the code stored on GitHub does not; the \texttt{README.md} file, for example, only requires users to cite the code by citing the research paper (specifically the preprint, with DOI \texttt{10.48550/arXiv.2303.14186}). Finally, the TRAK repository is not archived on Software Heritage, meaning no one actually asked for it to be saved there, nor was it automatically crawled. This means TRAK still relies exclusively on GitHub to archive its different versions, which is less reliable for long-term reproducibility since the authors of a GitHub repository can still alter its history or delete tags afterwards. Moreover, long-term preservation still relies on a private company driven by financial incentives, which poses sustainability and accessibility risks (as illustrated by the shutdown of Google Code).
+
+% • Is the software well labeled with version and release numbers? Does the software itself have a
+% DOI? Is it archived in Software Heritage and thus it has a SWHID?
+
+\paragraph{Available artifacts}
+% • Which artifacts are available? For example, the source code available, along with a pseudo
+% code? Any associated data? With which output artifacts we can compare to?
+Several artifacts are available for TRAK: the source code, distributed on GitHub and PyPI \cite{page_git}; the paper, which describes the algorithm as pseudo-code \cite{original_paper}; and the datasets used in the experiments, which are all public (CIFAR-10, ImageNet, QNLI, MS COCO). For the CIFAR-10 benchmark, the authors also provide, on Dropbox, model checkpoints (the weights of trained models, saved at several points of training) and the reference results needed to compute the LDS (see Section~\ref{sec:tp2_intro}): the outputs of thousands of models, each retrained on a random half of the training data. Finally, two outputs can be used to compare one's own results with the authors': the main figure of the paper, which reports the LDS of TRAK and other methods as a function of computation time, and a figure in the documentation showing, for three test images, the five most influential training images.
+
+These artifacts are not all under the same license (see Section~\ref{sec:license}). The code and its documentation are released under the MIT license, which allows free reuse provided the copyright notice is kept. The paper, on the other hand, is distributed on arXiv under arXiv's default non-exclusive distribution license\footnote{\url{http://arxiv.org/licenses/nonexclusive-distrib/1.0/}}, which only grants arXiv the right to distribute it, and its ICML version is under the copyright of the authors and PMLR: it can be read and cited, but not republished. Finally, the checkpoints and reference results are hosted on Dropbox, through links that are not permanent identifiers (no DOI) and with no explicit license. They were still available at the time of our experiment, in November 2026, but nothing guarantees their long-term availability, and it is unclear whether they may be archived elsewhere.
+
+% ------------------------------------------------------------------
+\section{Pseudocode versus implementation}
+\label{sec:pseudocode}
+
+We compared each line of Algorithm~1 with the library code (commit \texttt{35f8446}).
+
+{\small
+\begin{tabularx}{\linewidth}{@{}p{1.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Line} & \textbf{Paper} & \textbf{Code} \\
+\midrule
+1 & Inputs: $\mathcal{A}$, $S$, $\alpha$, $p$, $k$ & $M$ and $\lambda$ are not listed as inputs \\
+2 & $\mathbf{T} \in \mathbb{R}^{n \times n}$ & (test examples) $\times\, n$ in practice, stored transposed \\
+4-6 & Train $M$ models on random subsets & Not done by the library (user loads checkpoints with \texttt{load\_checkpoint}); the quickstart uses 5 checkpoints of a single run on the full dataset \\
+7 & Gaussian projection, new matrix per model & CPU: Gaussian; GPU: Rademacher ($\pm 1$), with or without \texttt{fast\_jl} (\texttt{traker.py}, l.~240-270). Seed fixed (\texttt{projector\_seed=0}, offset by model id) \\
+10 & $\phi_i = \mathbf{P}^\top \nabla_\theta f$ & Divided by \texttt{normalize\_factor} $= \sqrt{\#\text{params}}$ (l.~426); cancels out in the score when \texttt{lambda\_reg} $= 0$ \\
+11 & $1 - p(z_i; \theta^\star)$ (typo: should be $\theta^\star_m$) & \texttt{1 - ps} in \texttt{get\_out\_to\_loss\_grad}, stored as a vector \\
+15 & Plain average over models; typo $1/m$ for $1/M$ & Optional ridge term \texttt{lambda\_reg} (0 by default); inverse rescaled by its mean absolute value, model by model (\texttt{score\_computers.py}, l.~166), so the average is in fact weighted \\
+16 & \textsc{Soft-Threshold} & Not implemented anywhere in the library \\
+\bottomrule
+\end{tabularx}
+}
+
+Other points not mentioned in the paper:
+\begin{itemize}
+    \item \textbf{Hardware dependence.} CPU and GPU use different projections, so the same experiment does not give exactly the same scores on both.
+    \item \textbf{Half precision} by default (\texttt{use\_half\_precision=True}), which motivates the rescaling of the inverse according to the code comments.
+    \item \textbf{Fallback.} If \texttt{fast\_jl} cannot be loaded, the library logs an error and continues with a slower projector: the compiled module is not required to run TRAK.
+    \item \textbf{``As implemented''.} Algorithm~1 is titled ``as implemented'', but the released library does not implement line 16. A user of the library does not obtain the estimator of Eq.~17.
+\end{itemize}
+
+On the positive side, the authors explicitly chose pseudo-random projections so that experiments can be reproduced exactly (Appendix B).
+
+\section{Reproducibility according to the ACM definitions}
+\label{sec:3_labels}
+% According to the ACM definitions, which is the level of reproducibility of the software project?
+% Do we have artifacts to compare with? Is it repeatable? Is it reproducible? How far does
+% its reproducibility go? For example, if the method is based on a large neural network, is it
+% easy to re-train with limited resources? Are they available all the required details from the
+% pseudocodes or the article's description to re-code the algorithms?
+
+The ACM distinguishes three levels of reproducibility \cite{acm_badging}: repeatability, reproducibility and replicability. We assess each of them for TRAK, using the artifacts listed in Section~\ref{sec:criteria}.
+
+\paragraph{Repeatability.} An experiment is repeatable if the same team obtains the same results by rerunning it with the same setup. The experiments of the paper involve randomness: the models are trained from random initialisations, on random subsets of the data, and the gradients are compressed with a random projection. The code fixes the seed of the projection, but the paper does not say whether the training was seeded. If the authors reran their experiments, they would therefore obtain close but not identical scores: the paper's results can be expected to be repeatable statistically, not exactly. We could not check this ourselves: the authors' experiments cannot be rerun from the repository (see below), and we ran our own experiment only once.
+
+\paragraph{Reproducibility.} An experiment is reproducible if a different team obtains the same results using the authors' artifacts (code and data). The authors provide the code, the datasets are public, and the reference results needed to compute the LDS are available for CIFAR-10. However, several obstacles prevent another team from obtaining the paper's results:
+\begin{enumerate}
+    \item \textbf{No script reproduces the paper's results.} The examples in the repository only demonstrate how to use the library, and the tests only check a minimum LDS from three of the authors' models. The only artifact presented as reproducing results, a notebook for CIFAR-2 announced in the paper (Appendix~A.1), was removed in June 2023 (commit \texttt{1ec07a1}); moreover, its last version loads models and results from the authors' internal servers, so that it could not be run by another team even before its removal.
+    \item \textbf{The computational cost is high.} Even with such a script (see Replicability below), the evaluation alone is very costly: the paper's protocol trains five models on each of 100 random halves of the training data, i.e.\ 500 models (Section~4.1), and the quickstart notebook states that the reference files it uses come from 10,000 trained models. The large-scale experiments (ImageNet, BERT, CLIP) are also out of reach for a small team.
+    \item \textbf{The code does not contain the whole method of the paper.} The last step of Algorithm~1, soft-thresholding, is not implemented in the library: the scores are saved directly after averaging (\texttt{finalize\_scores} in \texttt{traker.py}). Yet the paper uses this step for its results on CIFAR-10 and ImageNet (Appendix~A.2).
+    \item \textbf{The code no longer installs as documented.} Even using the authors' code now requires workarounds: the documented installation no longer works on a current environment, as our experiment shows (Section~\ref{sec:experiment}).
+\end{enumerate}
+TRAK's pipeline can thus be rerun, but the paper's results are only partially reproducible.
+
+\paragraph{Replicability.} An experiment is replicable if a different team obtains equivalent results by re-implementing the method from the paper alone, without the authors' code. The paper is fairly complete for this purpose: Algorithm~1 describes every step, and Appendix~A gives the settings of each experiment. Such a team would however face three difficulties:
+\begin{enumerate}
+    \item \textbf{Some settings are not given.} The number of models trained is missing for most experiments (Table~A.1), although it strongly affects the quality of the scores, and so is the value of the soft-thresholding threshold (Appendix~A.2).
+    \item \textbf{The projection is not specified.} Algorithm~1 compresses the gradients with a random matrix whose coefficients follow a normal (Gaussian) distribution. Appendix~B states that the library can also use coefficients equal to $-1$ or $+1$, but does not say which of the two options was used in the paper's experiments. By default, the code uses the second one on GPU.
+    \item \textbf{One step of the code is not described in the paper.} To combine several models, the paper takes a plain average of their scores: each model counts equally. The code first divides the computations of each model by a number specific to that model, to avoid numerical precision problems, since computations are done with 16-bit numbers (\texttt{score\_computers.py}). As this number differs from one model to another, some models end up counting more than others in the average. A team starting from the paper would take a plain average, and would therefore not obtain exactly the same scores.
+\end{enumerate}
+These differences are detailed line by line in Section~\ref{sec:pseudocode}.
+
+\section{Our experiments}
+\label{sec:experiment}
+\subsection{Running the quickstart notebook}
+
+\paragraph{Choice of the experiment.} Ideally, we would have rerun an experiment of the paper. This is not possible from the repository: the notebook that the paper presents as reproducing its CIFAR-2 results (Appendix~A.1) has been removed, and its last version, recovered from the git history, loads models and results from the authors' internal servers. The other files only demonstrate how to use the library, or test it from models already trained by the authors. We therefore ran the CIFAR-10 quickstart notebook provided by the authors \cite{page_read_the_docs}, the only script that runs the whole pipeline, from training a model to evaluating the scores.
+
+\paragraph{Environment.} We used Google Colab on November 18, 2026, with a Tesla T4 GPU (15 GB), CUDA 13.0, Python 3.13 and PyTorch 2.14.1. The authors used more powerful A100 GPUs, so our running times are not comparable to theirs. Our notebook, with its outputs, is available at \url{https://github.com/salomefonvielle/TRAK-reproducibility}.
+
+\paragraph{Installation.} The installation command given in the documentation \cite{faq}, \texttt{pip install traker[fast]}, installs TRAK together with \texttt{fast\_jl}, its module for fast computations on GPU. It failed for two reasons:
+\begin{itemize}
+    \item \texttt{fast\_jl} needs PyTorch to be compiled but does not declare it, so recent versions of pip, which compile packages in isolation, cannot find it. We added the option \texttt{--no-build-isolation}.
+    \item Its configuration file targets a GPU generation (7.0) that CUDA 13 no longer supports. We replaced it with the generation of our T4 (7.5).
+\end{itemize}
+These two changes only affect the compilation, not the computations of TRAK, and are the only modifications we made to the authors' code. They show that, less than three years after its last release, TRAK can no longer be installed as documented, a direct consequence of the lack of maintenance noted in Section~\ref{sec:economic}. TRAK itself can run without \texttt{fast\_jl}, more slowly, but the documented command installs both at once, so its failure blocks the whole installation.
+
+\paragraph{Protocol.} The notebook trains a ResNet-9 on CIFAR-10, computes TRAK scores for the 10,000 test images, and evaluates them with the LDS, using reference results provided by the authors (the margins of models retrained on random halves of the training data). It is a lightweight tutorial rather than the paper's setting (Table~\ref{tab:protocol}); moreover, the documentation states that it trains three models, whereas the code trains only one.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lll}
+\hline
+ & Paper (CIFAR-10) & Quickstart notebook \\
+\hline
+Number of models & varies, from 1 to 100 (Appendix~E.2) & 1 training run, 5 checkpoints \\
+Projection dimension $k$ & 20,000 & 4,096 \\
+Learning rate & 0.5 & 0.4 \\
+Soft-thresholding & yes (Appendix~A.2) & no \\
+\hline
+\end{tabular}
+\caption{Differences between the paper's setting \cite{original_paper} and the quickstart notebook.}
+\label{tab:protocol}
+\end{table}
+
+\paragraph{Results.} The trained model reaches a test accuracy of 91.8\%. TRAK scores were computed for all 10,000 test images, and we obtain an LDS of 0.090. The documentation also shows, for three test images, the five most influential training images obtained by the authors, which we can compare to ours. For the airplane and the deer, our results are similar to theirs: the most influential images mostly belong to the same class and look alike. For the frog, however, the authors obtain five frogs, whereas none of our five images is a frog.
+
+\paragraph{Interpretation.} Our LDS is low, but consistent with the paper. In its main figure (Figure~\ref{fig:scatterplot_trak}), TRAK's LDS on CIFAR-10 ranges from about 0.05 for the cheapest setting to about 0.53 for the most expensive one (in computation time), and our value of 0.090 lies between the two cheapest settings (about 0.05 and 0.11). It is also above the minimum value required by the authors' own tests (0.05). The gap with the paper's best results can be explained by our lightweight setting: a single training run instead of many models, smaller compressed gradients, and no soft-thresholding. Moreover, some sources of randomness are not controlled in the notebook (no random seed, random image flips left active when computing the gradients of the training images), which may explain why our influential images differ from the authors' for the frog.
+
+We thus ran TRAK's pipeline end to end, with results consistent with the paper for a lightweight setting, but without reproducing its best results.
+
+
+
+
+% ------------------------------------------------------------------
+\subsection{Reproduction of the article's results}
+
+% TODO : reprendre l'expérience du TP2 sous l'angle de l'article.
+Our run of the quickstart gives an LDS of 0.090 on CIFAR-10. % VERIFIER la valeur dans le notebook final
+This setting differs from the paper's on several points: one training run instead of $M$ models, learning rate 0.4 instead of 0.5, $k = 4{,}096$ instead of 20,000, and no soft-thresholding. In the main figure of the paper, the LDS of TRAK on CIFAR-10 increases with the number of models. % VERIFIER les valeurs sur la figure (environ 0,06 à 0,54 ?)
+
+% Pistes : relancer avec plusieurs modèles ; ajouter le seuillage doux ;
+% récupérer le notebook CIFAR-2 dans l'historique git et le faire tourner.
+
+\section{Comparison with similar projects}
+% What is the impact of being this software project reproducible (or non reproducible)? Compare
+% your project to similar ones which are non-reproducible (or reproducible, if yours is not), in
+% terms of the impact they have (number of users, used in publications, forks in Github, . . . )
+
+\paragraph{Influence functions \cite{koh2017influence}}
+Before TRAK, influence functions were one of the techniques used to identify which specific training points are most responsible for a model's prediction on a given test point. The idea is to evaluate a counterfactual instead of using computationally prohibitive leave-one-out retraining: how would the model's parameters and test loss change if a training point were infinitesimally upweighted? However, since the method's mathematical guarantees rely heavily on strict assumptions, the method is not applicable widely in practice, which is one of the reasons the code of the project is actually not maintained anymore. However, because Influence Functions remain the mathematical baseline for parameter-based data attribution, the algorithm itself is still maintained in some interpretability libraries (such as PyTorch's official interpretability library, Captum).
+
+\paragraph{TracIn \cite{pruthi_estimating_2020}} This method calculates exactly how much a specific piece of training data influenced a model's final prediction on a given test example. The idea is to track how the loss on a specific test point changes during the actual training process whenever the training example in question was used to update the model. In fact, TracIn is one of the methods that existed before TRAK and against which TRAK is being tested in \cite{original_paper}. But what is most interesting is the fact that TracIn was explicitly designed to be reproducible. Indeed, it relies only on basic machine learning concepts and is agnostic to the model architecture. Even though its original code is not maintained anymore (it is still publicly available on their GitHub), it has become a standard baseline in Explainable AI and has thus been integrated in many other pipelines such as the python library dattri-llm. 
+
+\paragraph{Comparing to the TRAK project}
+Thus comparing the TRAK project with similar projects, we see that some projects are more or less reproducible in terms of code maintenance and availability. All in all, the academic projects often have an associated GitHub repository that is no longer maintained, but that still enables the potential users to use the original code. However, as we have seen with the TRAK project, the fact that some other libraries have evolved, means that the original unmaintained code cannot always be used as is.

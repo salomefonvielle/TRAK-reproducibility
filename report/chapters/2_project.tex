@@ -1,0 +1,181 @@
+\chapter{Presentation of the project}
+\label{chap:project}
+
+\section{The TRAK project}
+
+TRAK (\textit{Tracing with the Randomly-projected After Kernel}) is a method that quantifies the influence of each training example on a given model output \cite{page_trak}.
+
+Imagine a model trained to recognise the painter of a painting, using works by Picasso, Monet and other artists. Shown a new canvas, it answers ``Monet'', and you want to know which training paintings weighed the most in this prediction. TRAK estimates how much the prediction would have changed had a given painting been removed from the training set, without retraining the model. To do so, it compares the direction in which each painting pushed the model's parameters during training with the direction that would make this prediction more likely \cite{page_emergentmind}. 
+
+The project is a Python library for PyTorch (\texttt{traker}), developed at the Madry Lab (MIT) and accompanied by a paper presented at ICML 2023 \cite{original_paper}. Out of the box, the library notably supports image and text classification; other tasks, such as image generation with diffusion models, require writing a dedicated extension. By identifying which works contributed to an output and to what extent, TRAK could support compensating rights holders in proportion to their contribution. The same scores have more technical uses: tracing a model's error back to the mislabelled training examples that caused it, or selecting the training data most useful for a given task. As a compact piece of research software, released under a free license and backed by a paper that describes its algorithm precisely, it lends itself well to the reproducibility study carried out in this course.
+
+\paragraph{A software library.} TRAK is a \textbf{library}: it is not a standalone application with a user interface, but a Python package built on top of PyTorch, which users call from their own code to compute attribution scores for their own models and data (see Listing~\ref{lst:trak_pipeline}). It is developed on GitHub (\texttt{MadryLab/trak}) and distributed on PyPI under the name \texttt{traker} \cite{page_git}. Most of the library is written in Python and relies on PyTorch for its computations. The only exception is an optional module, \texttt{fast\_jl}, written in CUDA, NVIDIA's language for programming GPUs directly: the authors wrote it themselves to speed up one of the most expensive steps of the method. Unlike the Python code, this module must be compiled for the user's GPU at installation time; without it, the library falls back to a slower implementation. The repository is completed by documentation and tutorials \cite{page_read_the_docs}, including a quickstart notebook on CIFAR-10 \cite{trak_quickstart}.
+
+\section{Related methods}
+Methods such as membership inference attacks \cite{shokri2017membership} could already assess whether a data point was part of the training set, but not quantify its influence on a given output. Influence functions \cite{koh2017influence} provide such a quantification, but they rely on a convexity assumption that deep networks do not satisfy, and require inverting a matrix whose size is the square of the number of parameters, which makes their estimates unreliable. TRAK overcomes both limitations: it replaces the network with a linear approximation, for which the problem becomes convex again, and projects the gradients onto a low-dimensional space, where the matrix to invert becomes of manageable size. It thus provides a more reliable estimate of influence, at a much lower cost than methods that retrain the model \cite{original_paper}.
+
+Since its publication, TRAK has been adapted to diffusion models, notably with D-TRAK \cite{zheng2024dtrak}.
+
+\section{How TRAK works}
+\label{sec:tp2_intro}
+% TODO (étape 3) : fusionner « How TRAK works » ci-dessous avec la sous-section « Algorithm 1 in detail », qui redit les mêmes étapes.
+\paragraph{What TRAK computes.} Given a training procedure (a model architecture and a way to train it), a set of training examples $z_1, \dots, z_n$ and a test example $z$, TRAK assigns to each training example $z_i$ a score $\tau(z, z_i)$. This score estimates how much the model's output on $z$, namely its confidence in the correct class (defined below), depends on $z_i$: a high positive score means that including $z_i$ in the training data makes the model more confident in the correct class for $z$; a negative score means that it makes the model less confident. More precisely, TRAK estimates the average effect of $z_i$ over many possible trainings, on random subsets of the data (\cite{original_paper}, Appendix~C.3): it describes the general effect of $z_i$ on the training procedure, not its role in one particular model. Computing this effect directly would require retraining the model once without each training example ($n$ retrainings, 50{,}000 for CIFAR-10), and several times each to average out the randomness of training. TRAK estimates it without such retraining.
+
+\paragraph{How TRAK works.} TRAK does not retrain the model once per training example. Instead, the user trains a few models (or saves several checkpoints of one training run). For each model, TRAK computes, for every training example and every test example, the gradient of the model's output with respect to its parameters, which indicates in which direction the example pulls the model. These gradients have millions of values, so TRAK compresses them with a random projection; on GPU, this step can be accelerated by the \texttt{fast\_jl} module. The score of a training example for a test example then comes from comparing their compressed gradients, and is averaged over the models to reduce the randomness of training. The paper summarises these steps as pseudo-code (Algorithm~1), and adds a last step, \emph{soft-thresholding}, which sets to zero the scores too small to be meaningful.
+\paragraph{How TRAK is evaluated.} Since checking TRAK's scores directly would require these retrainings, the paper introduces an indirect test, the \textbf{Linear Datamodeling Score (LDS)}. It relies on the model's confidence in the correct class of a test example, measured, for classification tasks, by the \emph{margin} $\log\big(p/(1-p)\big)$, where $p$ is the probability that the model assigns to the correct class: the margin is 0 when the model hesitates ($p = 0.5$), and grows as the model becomes more confident.
+
+Many models are retrained, each on a random half of the training data. For a given test example $z$, each half then gives two numbers:
+\begin{itemize}
+    \item the \textbf{actual margin} on $z$ of the model trained on this half, measured after retraining;
+    \item the \textbf{prediction of TRAK}: the sum of the scores $\tau(z, z_i)$ of the training examples $z_i$ contained in this half.
+\end{itemize}
+If TRAK's scores are accurate, the halves whose examples have high scores should give the most confident models: the two numbers should rank the halves in the same order. The LDS measures this agreement with a Spearman rank correlation, averaged over test examples. It typically ranges from 0 (no agreement) to 1 (perfect agreement).
+
+\subsection{Algorithm 1 in detail}
+\label{sec:method}
+The paper summarises TRAK in Algorithm~1 (Section 3.4, p.~11). It can be read as a loop over several models, followed by a final step.
+
+\begin{enumerate}
+    \item \textbf{For each model} $m = 1, \dots, M$ (lines 4 to 14):
+    \begin{enumerate}
+        \item \textbf{Train the model} on a random subset of $\alpha n$ training examples (lines 5-6). Using different random subsets makes TRAK estimate the average effect of an example over random training sets, which also handles near-duplicates (Section 3.2 and Appendix C.3).
+        \item \textbf{Compute the gradients of the training examples} (line 10): for each training example $z_i$, the gradient of the model output (the margin $\log\frac{p}{1-p}$, line 3) with respect to the parameters. It indicates in which direction the example pulls the parameters. It is computed with the final parameters for all training examples, including those outside the model's subset; the paper notes that, in theory, only examples of the subset should be scored, but that scoring all of them works slightly better (Appendix C.3).
+        \item \textbf{Compress these gradients} (lines 7 and 10) with a random projection to $k$ dimensions, which approximately preserves inner products (Johnson-Lindenstrauss lemma).
+        \item \textbf{Compute the weights} $1 - p(z_i)$ (lines 8 and 11): the probability the model puts on the wrong classes for $z_i$.
+    \end{enumerate}
+    \item \textbf{Combine} (line 15). For one model, the score of $z_i$ for a test example $z$ is
+    \[ \tau(z, z_i) = \phi(z)^\top (\Phi^\top\Phi)^{-1} \phi_i \, (1 - p_i), \]
+    where $\phi$ denotes compressed gradients and $\Phi$ stacks those of all training examples. The inner product compares the two examples; $(\Phi^\top\Phi)^{-1}$ reduces the weight of directions shared by many training examples; $1 - p_i$ reduces the weight of examples the model has already learned. Over $M$ models, the comparison terms and the weights are averaged separately, then multiplied.
+    \item \textbf{Soft-thresholding} (line 16): scores whose absolute value is below $\lambda$ are set to zero, the others are shrunk by $\lambda$, assuming that only a few training examples matter for each prediction (Section 3.2, step 5, Eq.~16).
+\end{enumerate}
+
+The formula of line 15 is the one-step Newton approximation for logistic regression (Definition 3.1), applied to the compressed gradients, from which the authors removed two terms that they found to have little effect (p.~9).
+
+\section{Users}
+
+TRAK is presented as a free and easy-to-use data attribution method. Its installation and use are fairly easy:
+\begin{itemize}
+    \item It can be directly installed as a Python package via pip as it is archived on the Python Package Index (PyPI), which is the official software repository for Python. Details regarding for instance CUDA compatibility are provided in the official Q\&A \cite{faq}.
+    \item Once installed, the TRAK package can be imported using \texttt{from trak import TRAKer} where the \texttt{TRAKer} is a Python class compatible with PyTorch, initialized with a PyTorch model and a task, such as \texttt{'image\_classification'}.
+    \item One can then go through the whole training dataset and compute a TRAK score for each sample. 
+\end{itemize}
+
+Various tutorials are also provided by the TRAK team which enhance the accessibility of their library \cite{page_read_the_docs}.
+
+\begin{lstlisting}[language=Python, basicstyle=\ttfamily\scriptsize, caption={Basic usage of TRAK, adapted from the official website \cite{page_trak}}, label={lst:trak_pipeline}]
+from trak import TRAKer
+from torchvision import models
+
+# 1. Model and training data
+model = models.resnet18()
+checkpoint = model.state_dict()
+train_loader = ImageNetDataloader(train=True, ...)
+
+# 2. TRAK initialisation
+traker = TRAKer(model=model, task='image_classification', train_set_size=...)
+
+# 3. Featurization: projection of the training set gradients
+traker.load_checkpoint(checkpoint, model_id=0)
+for batch in train_loader:
+    traker.featurize(batch=batch, num_samples=batch[0].shape[0])
+traker.finalize_features()
+
+# 4. Scoring: influence on the target examples
+targets_loader = ImageNetLoader(train=False, ...)
+traker.start_scoring_checkpoint('quickstart', checkpoint, num_targets=...)
+for batch in targets_loader:
+    traker.score(batch=batch, num_samples=batch[0].shape[0])
+scores = traker.finalize_scores(exp_name='quickstart')
+\end{lstlisting}
+
+
+Moreover, TRAK acts as a very fast data attribution method, which makes it possible to obtain data attribution results without the need for great computational power, although the time comparisons provided by the authors still require an A100 chip. Indeed, according to its authors, TRAK is as accurate (in terms of LDS, Linear Datamodeling Score) as datamodels while being 100 to 1000 times faster, and as fast as gradient-based methods such as TracIn while being significantly more accurate \cite{original_paper} (see figure \ref{fig:scatterplot_trak}). 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{images/scatterplot_trak.png}
+    \caption{LDS Score obtained by various data attribution techniques, including TRAK, with respect to computational time (figure from \cite{original_paper}).}
+    \label{fig:scatterplot_trak}
+\end{figure}
+ 
+This makes TRAK an appropriate tool for: 
+\begin{itemize}
+\item AI researchers and machine learning engineers, in academia as well as in private companies. The low computational cost (and the free access to the library) makes it appropriate even in ``low budget setting''. TRAK allows them to have a better understanding of the impact of their training samples on their prediction, which in some cases makes it possible to detect mislabelled data and biases, or to identify ``sources'' (e.g. \textit{fact tracing}).
+\item Data attribution as a whole (including TRAK) could also have many applications, such as evaluating the use of a copyrighted sample in a trained model. 
+\end{itemize}
+\section{Economic model}
+\label{sec:economic}
+
+The development of TRAK is financed by academic funding. Thus the team behind TRAK does not need to frame TRAK as a paid service. The development of TRAK is motivated by the long term benefit of academic research in general and by the career opportunities offered by publishing when it comes to the researchers' interest.
+
+\paragraph{Who funds TRAK, and why?} The acknowledgements of the paper list five funders: the National Science Foundation (grants CNS-1815221 and DMS-2134108), the philanthropic foundation Open Philanthropy, DARPA, the research agency of the US Department of Defense (contract HR001120C0015), and the US Air Force Research Laboratory together with the US Air Force Artificial Intelligence Accelerator (cooperative agreement FA8750-19-2-1000) \cite{original_paper}. Three of them belong to the US Department of Defense.
+
+These funds are not specific to TRAK. The same DARPA contract is acknowledged in other papers of the Madry Lab, for instance on comparing learning algorithms \cite{modeldiff} or on speeding up the training of models \cite{ffcv}: it finances the research programme of the lab as a whole, which aims at making machine learning reliable enough to be deployed. The Air Force agreement is the one that created the Department of the Air Force--MIT AI Accelerator in 2019, with about 15 million dollars per year, to carry out fundamental research whose stated goal is ``to give the United States a competitive advantage in the defense and civilian sectors'' \cite{mit_aia, daf_aia}. Open Philanthropy, for its part, granted 1.43 million dollars in 2021 to Aleksander Madry's research on the robustness of models, as part of its programme on the potential risks of advanced AI \cite{openphil_madry}.
+
+The interest of these funders can therefore be explained by the research programme TRAK belongs to, rather than by the tool itself. For an organisation that relies on models trained on large amounts of data it does not fully control, tracing a decision back to the training examples that caused it helps to detect mislabelled or deliberately manipulated data, and to understand the failures of a model. This is our interpretation: neither the paper nor the funders explain why TRAK in particular was funded. Finally, the Accelerator presents its work as fundamental research \cite{mit_aia}, which is consistent with the open publication of the paper and the release of the code under a free license.
+
+In the same vein, TRAK can benefit from additional a posteriori contributions from users following a procedure described on their GitHub. 
+
+However, the project is now barely maintained: the last release (version 0.3.2) dates from January 17, 2024, the last commit from November 18, 2024, and 170 of the 203 commits were made by a single author, Kristian Georgiev \cite{page_git}. This is typical of research software funded through grants: it is actively developed as long as its authors work on it, and tends to stall once they move on to other projects.
+
+\section{License}
+\label{sec:license}
+
+The code of the TRAK project is released under a single license, the \textbf{MIT License}, as stated on their GitHub page \cite{page_git}:
+\begin{mdframed}
+\small
+\textbf{MIT License}
+
+Copyright (c) 2023 Madry Lab
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+\end{mdframed}
+
+\paragraph{A permissive free and open-source license}
+The MIT License is one of the most popular open-source licenses: according to a 2020 study by WhiteSource Software, it was used in 27\,\% of four million open-source packages \cite{pagee_mit_license_wiki}. It is a \textbf{permissive} license: it imposes only a few obligations on how the software can be used and redistributed, and in particular no copyleft. It can therefore be easily reused and is compatible with most other licenses. It belongs to the family of \textbf{free and open-source software (FOSS) licenses}:
+\begin{itemize}
+    \item it is open-source: ``Open source software is code that is designed to be publicly accessible—anyone can see, modify, and distribute the code as they see fit'' \cite{red_hat};
+    \item it is free: ``Free software is software that gives you the user the freedom to share, study and modify it. We call this free software because the user is free'' \cite{fsf}.
+\end{itemize}
+
+\paragraph{What the license allows and requires}
+\begin{itemize}
+    \item \textbf{Rights}: anyone may ``use, copy, modify, merge, publish, distribute, sublicense, and/or sell'' the software \cite{pagee_mit_license}.
+    \item \textbf{Obligation}: the only requirement is \textbf{attribution}: when sharing the code, the original copyright notice (``Copyright (c) 2023 Madry Lab'') and the text of the license must be included \cite{page_git}.
+    \item \textbf{No warranty}: the software is provided ``AS IS'', and the liability of the authors is excluded as far as the law allows \cite{page_git}.
+\end{itemize}
+
+\paragraph{Licenses of the other artifacts}
+The MIT License only covers the content of the GitHub repository: the code, its documentation and the figures it contains. The other artifacts of the project are under different terms. The paper is distributed on arXiv under arXiv's default license\footnote{\url{http://arxiv.org/licenses/nonexclusive-distrib/1.0/}}, by which the authors only grant arXiv a ``perpetual, non-exclusive license to distribute this article'', and its ICML version is under the copyright of the authors and PMLR (International Conference on Machine Learning (ICML) published in the Proceedings of Machine Learning Research (PMLR), an open-access series for machine learning conference and workshop proceedings) \cite{original_paper}. In both cases, the paper can be freely read and cited, but not republished or modified. Finally, the reference results used to evaluate TRAK, hosted on Dropbox, come with no explicit license.
+
+This situation is common in academic research: code, papers and data are distinct artifacts, each with its own legal status. In the case of TRAK, the code is very open, whereas the paper is not. This has a concrete consequence: the main figure of the paper, which is also included in the GitHub repository, can be reused under the MIT License when taken from the repository, but not when taken from the paper.
+
+\section{Further developments}
+When looking at future developments and opportunities for this project, several points of view can be considered.
+\paragraph{Developer's point of view: MadryLab \cite{page_madrylab} and Open-source contributors}
+For the developers of the TRAK project, the MIT License makes it easy to add new elements, try out new ideas and experiment (by easily allowing to fork the repository for example). Thus this makes it very easy for the developer community (both the original collaborators from the MadryLab and the open-source contributors) to develop the tool further. This can for example be seen on the GitHub repository of the project \cite{page_git}: currently (21/10/2026) there are 38 forks. However, a fork is only a copy of the repository and not a contribution: in practice, external contributors have made only one commit each, and the code is essentially developed by the original authors.
+Furthermore, given that the software is provided ``AS IS'' \cite{pagee_mit_license}, the liability of the developers is strongly limited, which gives them a form of legal security.
+
+\paragraph{User's point of view}
+Since the license does not come with any copyleft (it is a permissive license), users such as companies can embed the TRAK software directly in their own closed-source architectures. And they can do this without having to share their modifications or extensions to the TRAK software or any of their own source code. 
+On top of that, the resulting software (integrating TRAK) can be commercialised without having to pay any royalties or licensing fees, with a limited legal risk since the TRAK project is under the permissive FOSS MIT License. Note however that, unlike the Apache 2.0 License, the MIT License contains no explicit clause regarding patents.
+Furthermore, users that do not necessarily want to commercialise their product, but just want to use the software, can benefit from freely available and documented code, although it is no longer actively maintained. 
+
+\paragraph{Business model point of view}
+Since TRAK's economic model is mainly based on academic research funding, it is most important for the project to be cited and adopted by industry as often as possible. Therefore, the permissiveness of the MIT License is adequate: it enables other researchers and companies to use the TRAK software with the only obligation being to keep the copyright notice and the license text in their copies of the code. However, this does not mean that the original paper \cite{original_paper} gets cited anywhere. The choice to use a permissive license is probably a trade-off: while it does not ensure that the original publication gets cited, it enables a frictionless use of the software, thus a wider use of it and hopefully more citations overall.

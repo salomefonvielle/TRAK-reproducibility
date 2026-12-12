@@ -1,0 +1,88 @@
+\documentclass{report}
+
+% Language setting
+% Replace `english' with e.g. `spanish' to change the document language
+\usepackage[english]{babel}
+
+\usepackage{mdframed}
+\usepackage{listings}
+
+% Set page size and margins
+% Replace `letterpaper' with `a4paper' for UK/EU standard size
+\usepackage[a4paper,top=1.8cm,bottom=1.8cm,left=2cm,right=2cm,marginparwidth=1.75cm]{geometry}
+
+% Useful packages
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{float}
+
+\usepackage{xcolor}
+
+% Définition des couleurs pour la coloration syntaxique
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.97,0.97,0.98}
+\definecolor{framecolor}{rgb}{0.85,0.85,0.88}
+
+% Style personnalisé pour le code Python
+\lstdefinestyle{pythonstyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen}\itshape,
+    keywordstyle=\color{blue}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,  % Place la legende en dessous du bloc
+    keepspaces=true,                 
+    numbers=left,  % Numerotation a gauche
+    numbersep=8pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4,
+    frame=single,  % Cadre fin autour du code
+    rulecolor=\color{framecolor},
+    framesep=5pt,
+    xleftmargin=12pt,
+    framexleftmargin=12pt
+}
+
+\lstset{style=pythonstyle}
+
+
+\title{Reproducible Research - Analysing the project TRAK: Tracing with the Randomly-Projected After Kernel}
+\author{Salomé Fonvielle, Rémi Moysan, Jeanne Treyer}
+
+\begin{document}
+\maketitle
+
+
+\begin{abstract}
+The goal of this report is to analyse the project \href{https://github.com/MadryLab/trak}{``TRAK: Tracing with the Randomly-Projected After Kernel''}. We first present the project: the method, its users, its economic model and its licenses. We then analyse the article that introduced TRAK, and finally study its code and its reproducibility, including our own experiments.
+\end{abstract}
+
+\tableofcontents
+
+\input{chapters/1_introduction}
+\input{chapters/2_project}
+\input{chapters/3_article}
+\input{chapters/4_code}
+\input{chapters/5_conclusion}
+
+\appendix
+\input{chapters/A_mapping}
+
+{\small
+\bibliographystyle{alphaurl}
+\bibliography{sample}
+}
+
+\end{document}

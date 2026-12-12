@@ -58,7 +58,7 @@
 \lstset{style=pythonstyle}
 
 
-\title{Reproducible Research - Analysing the project TRAK: Tracing with the Randomly-Projected After Kernel}
+\title{TRAK: a reproducibility study of a data attribution method}
 \author{Salomé Fonvielle, Rémi Moysan, Jeanne Treyer}
 
 \begin{document}
@@ -66,7 +66,7 @@
 
 
 \begin{abstract}
-The goal of this report is to analyse the project \href{https://github.com/MadryLab/trak}{``TRAK: Tracing with the Randomly-Projected After Kernel''}. We first present the project: the method, its users, its economic model and its licenses. We then analyse the article that introduced TRAK, and finally study its code and its reproducibility, including our own experiments.
+Data attribution methods estimate how much each training example contributes to the predictions of a model. They could help answer a question raised by generative AI: what do the works used to train a model contribute to it? This report studies one of these methods, \href{https://github.com/MadryLab/trak}{TRAK} (Tracing with the Randomly-Projected After Kernel), a free software library developed at the Madry Lab (MIT) and introduced at ICML 2023. We present the project, analyse the article that introduced it, and assess the reproducibility of its code. We show that the documented installation no longer works on a current environment, that the code differs from the algorithm of the article on several points, including a final step that it does not implement, and that the results of the article cannot be fully reproduced with limited resources. Once the installation is fixed, the authors' tutorial runs end to end and gives results consistent with the article for a lightweight setting.
 \end{abstract}
 
 \tableofcontents

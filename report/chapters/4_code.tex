@@ -25,7 +25,7 @@ Ten versions of TRAK have been released since March 19, 2023 (\texttt{TRAK v0.1.
 \paragraph{Available artifacts}
 % • Which artifacts are available? For example, the source code available, along with a pseudo
 % code? Any associated data? With which output artifacts we can compare to?
-Several artifacts are available for TRAK: the source code, distributed on GitHub and PyPI \cite{page_git}; the paper, which describes the algorithm as pseudo-code \cite{original_paper}; and the datasets used in the experiments, which are all public (CIFAR-10, ImageNet, QNLI, MS COCO). For the CIFAR-10 benchmark, the authors also provide, on Dropbox, model checkpoints (the weights of trained models, saved at several points of training) and the reference results needed to compute the LDS (see Section~\ref{sec:tp2_intro}): the outputs of thousands of models, each retrained on a random half of the training data. Finally, two outputs can be used to compare one's own results with the authors': the main figure of the paper, which reports the LDS of TRAK and other methods as a function of computation time, and a figure in the documentation showing, for three test images, the five most influential training images.
+Several artifacts are available for TRAK: the source code, distributed on GitHub and PyPI \cite{page_git}; the paper, which describes the algorithm as pseudo-code \cite{original_paper}; and the datasets used in the experiments, which are all public (CIFAR-10, ImageNet, QNLI, MS COCO). For the CIFAR-10 benchmark, the authors also provide, on Dropbox, model checkpoints (the weights of trained models, saved at several points of training) and the reference results needed to compute the LDS (see Section~\ref{sec:lds}): the outputs of thousands of models, each retrained on a random half of the training data. Finally, two outputs can be used to compare one's own results with the authors': the main figure of the paper, which reports the LDS of TRAK and other methods as a function of computation time, and a figure in the documentation showing, for three test images, the five most influential training images.
 
 These artifacts are not all under the same license (see Section~\ref{sec:license}). The code and its documentation are released under the MIT license, which allows free reuse provided the copyright notice is kept. The paper, on the other hand, is distributed on arXiv under arXiv's default non-exclusive distribution license\footnote{\url{http://arxiv.org/licenses/nonexclusive-distrib/1.0/}}, which only grants arXiv the right to distribute it, and its ICML version is under the copyright of the authors and PMLR: it can be read and cited, but not republished. Finally, the checkpoints and reference results are hosted on Dropbox, through links that are not permanent identifiers (no DOI) and with no explicit license. They were still available at the time of our experiment, in November 2026, but nothing guarantees their long-term availability, and it is unclear whether they may be archived elsewhere.
 
@@ -33,6 +33,31 @@ These artifacts are not all under the same license (see Section~\ref{sec:license
 \section{Pseudocode versus implementation}
 \label{sec:pseudocode}
 
+\subsection{The algorithm in detail}
+\label{sec:method}
+The paper summarises TRAK in Algorithm~1 (Section~3.4, p.~11). It can be read in three stages: a loop over several models, the combination of the results, and a final clean-up.
+
+\begin{enumerate}
+    \item \textbf{For each model} $m = 1, \dots, M$ (lines 4 to 14):
+    \begin{itemize}
+        \item \textbf{Train the model} on a random part of $S$ (lines 5-6). Training several models smooths out the randomness of training. In addition, training them on different parts of $S$ makes it possible to measure the effect of $z_i$ while varying the other examples present, and thus to better handle duplicates (Section~3.2, step~4, of the paper, and Section~\ref{sec:general}). These draws are made once and for all, at the start, independently of the examples one will later want to explain.
+        \item \textbf{Compute the gradients} (line 10). For each training example $z_i$, the gradient of the margin with respect to the model's parameters is computed. It is computed in each model for all examples of $S$, including those that were not part of its training. This is an empirical choice: the formula of TRAK estimates the effect of removing an example from a model trained with it, and thus in theory only applies to examples seen by the model, but the paper notes that results are slightly better this way (Appendix~C.3).
+        \item \textbf{Compress the gradients} (lines 7 and 10). A gradient has as many values as the model has parameters, i.e.\ millions. It is multiplied by a random matrix to reduce it to $k$ values, a few thousand. This projection approximately preserves inner products between gradients, which is enough to compare them.
+        \item \textbf{Compute the weights} (lines 8 and 11): $1 - p_i$. Multiplied by the gradient of the margin, it gives the gradient of the loss of $z_i$, the one that moves the model during training. An example that is already well classified ($p_i$ close to 1) thus has a loss whose gradient is almost zero: it barely pulls the model any more.
+    \end{itemize}
+    \item \textbf{Combine} (line 15). The score of $z_i$ for a test image $z$ is
+    \[ \tau(z, z_i) = \Big[\frac{1}{M}\sum_{m=1}^{M} (1 - p_i^{(m)})\Big] \times \Big[\frac{1}{M}\sum_{m=1}^{M} \phi^{(m)}(z)^\top \big(\Phi^{(m)\top}\Phi^{(m)}\big)^{-1} \phi_i^{(m)}\Big], \]
+    where $\phi$ denotes a compressed gradient and $\Phi$ the matrix stacking those of all training examples, for a given model $m$. Each term has a role:
+    \begin{itemize}
+        \item $\phi(z)^\top \dots \phi_i$ \textbf{compares $z$ and $z_i$}: the score is high if making the model more confident for one also makes it more confident for the other;
+        \item $(\Phi^\top\Phi)^{-1}$ \textbf{accounts for the other examples of the same model}: as in linear regression, it measures the effect of $z_i$ once what the other examples already contribute in the same direction has been removed;
+        \item $(1 - p_i)$ \textbf{turns the gradient of the margin of $z_i$ into the gradient of its loss}: it measures how much $z_i$ still pulls the model at the end of training.
+    \end{itemize}
+    The paper averages the weights and the comparisons separately, then multiplies them, rather than multiplying model by model, mainly for numerical stability (Section~3.2, step~4).
+    \item \textbf{Soft-thresholding} (line 16). Scores whose absolute value is below a threshold $\lambda$ are set to zero, and the others are shrunk towards zero by $\lambda$. The idea is that only a few examples really matter for each prediction, and that small scores are mostly noise (Section~3.2, step~5).
+\end{enumerate}
+
+\subsection{Comparison with the code}
 We compared each line of Algorithm~1 with the library code (commit \texttt{35f8446}).
 
 {\small
@@ -152,6 +177,27 @@ This setting differs from the paper's on several points: one training run instea
 Before TRAK, influence functions were one of the techniques used to identify which specific training points are most responsible for a model's prediction on a given test point. The idea is to evaluate a counterfactual instead of using computationally prohibitive leave-one-out retraining: how would the model's parameters and test loss change if a training point were infinitesimally upweighted? However, since the method's mathematical guarantees rely heavily on strict assumptions, the method is not applicable widely in practice, which is one of the reasons the code of the project is actually not maintained anymore. However, because Influence Functions remain the mathematical baseline for parameter-based data attribution, the algorithm itself is still maintained in some interpretability libraries (such as PyTorch's official interpretability library, Captum).
 
 \paragraph{TracIn \cite{pruthi_estimating_2020}} This method calculates exactly how much a specific piece of training data influenced a model's final prediction on a given test example. The idea is to track how the loss on a specific test point changes during the actual training process whenever the training example in question was used to update the model. In fact, TracIn is one of the methods that existed before TRAK and against which TRAK is being tested in \cite{original_paper}. But what is most interesting is the fact that TracIn was explicitly designed to be reproducible. Indeed, it relies only on basic machine learning concepts and is agnostic to the model architecture. Even though its original code is not maintained anymore (it is still publicly available on their GitHub), it has become a standard baseline in Explainable AI and has thus been integrated in many other pipelines such as the python library dattri-llm. 
+
+\paragraph{Impact in numbers.} Table~\ref{tab:citations} compares the number of citations of the paper introducing TRAK with those of related methods. These numbers measure the impact of the papers, not the use of their code, and they grow with time: older papers have had more time to be cited.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lcr@{}}
+\toprule
+\textbf{Method} & \textbf{Year} & \textbf{Citations} \\
+\midrule
+Influence functions \cite{koh2017influence} & 2017 & 5{,}458 \\
+TracIn \cite{pruthi_estimating_2020} & 2020 & 1{,}048 \\
+TRAK \cite{original_paper} & 2023 & about 550 \\
+Datamodels \cite{ilyas2022datamodels} & 2022 & about 470\textsuperscript{*} \\
+D-TRAK \cite{zheng2024dtrak} & 2024 & 69 \\
+\bottomrule
+\end{tabular}
+\caption{Number of citations according to Google Scholar, in December 2026. \textsuperscript{*}Sum of the arXiv version (338) and of the ICML version, published under another title (132).}
+\label{tab:citations}
+\end{table}
+
+In about three and a half years, TRAK has been cited more than datamodels, an earlier method by the same lab, although it remains far from influence functions, which have become the reference of the field. Its impact as a paper thus contrasts with the activity of its repository, which has few external contributions and is barely maintained (Section~\ref{sec:further}).
 
 \paragraph{Comparing to the TRAK project}
 Thus comparing the TRAK project with similar projects, we see that some projects are more or less reproducible in terms of code maintenance and availability. All in all, the academic projects often have an associated GitHub repository that is no longer maintained, but that still enables the potential users to use the original code. However, as we have seen with the TRAK project, the fact that some other libraries have evolved, means that the original unmaintained code cannot always be used as is.

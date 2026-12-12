@@ -23,6 +23,11 @@
 
 \usepackage{xcolor}
 
+% Compact chapter headings
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{\thechapter}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{1.2em}
+
 % Définition des couleurs pour la coloration syntaxique
 \definecolor{codegreen}{rgb}{0,0.6,0}
 \definecolor{codegray}{rgb}{0.5,0.5,0.5}
@@ -59,7 +64,7 @@
 
 
 \title{TRAK: a reproducibility study of a data attribution method}
-\author{Salomé Fonvielle, Rémi Moysan, Jeanne Treyer}
+\author{Rémi Moysan, Jeanne Treyer, Salomé Fonvielle}
 
 \begin{document}
 \maketitle

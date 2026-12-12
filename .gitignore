@@ -21,3 +21,7 @@ data/
 .DS_Store
 .ipynb_checkpoints/
 report/main.pdf
+*.nav
+*.snm
+*.vrb
+presentation/slides.pdf

@@ -1,153 +1,112 @@
 \chapter{The article}
 \label{chap:article}
 
-\section{Overview and structure}
+This chapter evaluates the article against established guidelines for writing reproducible research \cite{colom_writing}.
 
-The library is associated with the article \emph{TRAK: Attributing Model Behavior at Scale} \cite{original_paper}, published at ICML 2023 (arXiv version 2 used here). The PDF has 57 pages: 24 pages of main text (introduction, definitions, method, evaluation, applications, related work, discussion), 8 pages of references and 25 pages of appendices (A: experimental setup; B: implementation; C: theoretical justifications; D: additional results; E: ablation studies; F: fact tracing; G: future work).
+\section{Structure of the article}
+\label{sec:structure}
 
-\subsection{Structure of the article}
-\paragraph{Abstract}
-The abstract is 172 words long (so in the usual range of 150-200 words. It starts by presenting the research gap, which explains why the TRAK method was invented. Then it presents the method briefly and ends by mentioning the results obtained with it. Thus, the abstract follows the classical structure: research question, solution, results. 
+The library is associated with the article \emph{TRAK: Attributing Model Behavior at Scale} \cite{original_paper}, published at ICML 2023 (arXiv version 2 used here). The PDF has 57 pages: 24 pages of main text, 8 pages of references and 25 pages of appendices (A: experimental setup; B: implementation; C: theoretical justifications; D: additional results; E: ablation studies; F: fact tracing; G: future work). We assess first its content (Table~\ref{tab:structure}), then its form (Table~\ref{tab:form}).
 
-\paragraph{Introduction (section 1)}
-The introductiion has the following strucutre:
-\begin{itemize}
-    \item Explaining the field (by doing a literature review at the same time): paragraphs 1 and 2 (p. 1).
-    \item Research question: "Are there data attribution methods that are both scalable and effective in large-scale non-convex settings?" stated at the end of paragraph 2 (p. 1).
-    \item Explain the solution presented in the article - TRAK: paragraphs 3-6 (p. 2). 
-    \item Enumeration of the following sections: the structure of the rest of the article is not explained which makes it hard to have a global overview directly.
-\end{itemize}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Expected part} & \textbf{In the article} & \textbf{Assessment} \\
+\midrule
+\textbf{Abstract}: question, method, results, conclusion & The trade-off between cost and efficacy of existing methods; TRAK; the main result (matching methods that require thousands of models); a link to the code & Conforms, without a proper concluding sentence \\
+\addlinespace
+\textbf{Introduction}: field, state of the art, novelty, outline & Field and state of the art (p.~1); explicit research question (``Are there data attribution methods that are both scalable and effective in large-scale non-convex settings?''); proposed solution (p.~2) & Conforms, except for the outline: only Sections 4 and 5 are mentioned, through examples \\
+\addlinespace
+\textbf{Method}: detailed and justified procedure & Section 2 (setting, definition of the LDS); Section 3 (TRAK step by step, then Algorithm~1) & Each step is justified, but the settings of the experiments are in the appendices (Section~\ref{sec:experimental_setup}) \\
+\addlinespace
+\textbf{Results and discussion}: positive and negative examples, limitations & Section 4 (evaluation); Section 5 (applications: CLIP, fact tracing, datamodels) & Honest presentation: positive and negative examples (Figure 7), and a case where TRAK performs worse, with possible explanations (Section 5.2) \\
+\addlinespace
+\textbf{Conclusion and future work} & Section 7, a single paragraph; future work deferred to Appendix G & Too brief (Section~\ref{sec:writing}) \\
+\bottomrule
+\end{tabularx}
+\caption{Content of the parts of the article, compared with the expected structure of a scientific article \cite{colom_writing}.}
+\label{tab:structure}
+\end{table}
 
-\paragraph{Motivation and Setup (section 2)}
-The second section of the article introduces the theoretical background behind the TRAK method: why it is introduced, the use of the new LDS metric. This section also serves as a literature review on previous data attribution methods. 
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.4cm}@{}}
+\toprule
+\textbf{Guideline} & \textbf{In the article} & \textbf{Assessment} \\
+\midrule
+A title reflecting the key message & ``TRAK: Attributing Model Behavior at Scale'': scalability & Conforms \\
+An abstract of 150 to 200 words & 172 words & Conforms \\
+Institutional email addresses & MIT addresses & Conforms \\
+Complete figure captions & For instance, the caption of Figure 1 specifies the axes, the GPU and the meaning of the error bars & Conforms \\
+Important equations numbered and referenced in the text & Equations numbered and referenced & Conforms \\
+Vector graphics & Plots are vector graphics; only the example images (Figures 3 and 7) are raster images, which is expected & Conforms \\
+Pseudocode referenced in the text, with inputs and outputs & Algorithm~1, with an ``Input'' and an ``Output'' line & Conforms \\
+Methods in the past tense, conclusion in the present tense & The present tense dominates throughout & Does not conform, but common practice in machine learning \\
+\bottomrule
+\end{tabularx}
+\caption{Form of the article, compared with the guidelines \cite{colom_writing}.}
+\label{tab:form}
+\end{table}
 
-\paragraph{TRAK (section 3)}
-In this section, the method is presented. TRAK is explained in detail, with explanations as to why each specific part of the algorithm is needed. See section \ref{sec:method} for more details on this part. 
-
-\paragraph{Evaluating TRAK (section 4) and Applications of TRAK (section 5)}
-The experiments are described in section 4 of the TRAK article. In particular, the experimental setup and their results are given. However, this section, even though it can be read alone, serves as a summary of the experiments, with more details given in the appendices (A, D, E). See also section \ref{sec:experimental_setup} for more details on this. 
-
-Section 5 of the article describes the "applications of TRAK": it shows the results of the methods on three different examples - CLIP, Fact tracing language models and Accelerating datamodel applications. In particular, it presents positive and negative examples (in their Figure 7) for the CLIP evaluation. The claims made are also rather objective. For example, it is shown that TRAK underperforms for the "Fact tracing for large language models" part, and the possible reasons for this are discussed. It is clearly stated what TRAK achieves and what its limitations are (section 5.2.).
-
-
-\paragraph{Results and discussion (sections 6 and 7)}
-Section 6 of the article ("Related Work") sets the TRAK method in its context, with themes such as  training data attribution, the neural tangent kernel, and kernel approximation. Section 7 ("Discussion and Conclusion") sums up the main conclusion and mentions the limitations of the method. However, this last section is very brief, thus the limitations are not very extensiveley discussed. Nevertheless, section G of the appendix goes deeper, by proposing some future work directions, also including some of the limitations. All in all the experiments and their results are thoroughly explained. Furthermore, the usefulness of the methods is very well explained (with the different use cases and possibilities it offers. However, the limitations are not very detailed, which is in itself a problem.
-
-% [TODO ici: analyser la forme de larticle: longeur abstract etc (comme dans le dernier cours)]
-% TODO : juger la structure (où trouve-t-on le protocole ? les informations
-% nécessaires sont-elles dans le texte principal ou dispersées en annexe ?).
+\paragraph{Location of the information needed for reproduction.} The main text explains \emph{what} TRAK does and \emph{why}. But the \emph{how} of the experiments is almost entirely in the appendices: training hyperparameters, number of models, projection dimension, use of soft-thresholding. A reader relying only on the 24 pages of main text could not rerun the experiments, and even with the appendices, some settings are missing (Section~\ref{sec:experimental_setup}).
 
 \section{Peer review and badges}
-The software is backed by the original paper \cite{original_paper}. 
-% • Was the software peer-reviewed? Was it granted any badge or similar to acknowledge its
-% reproducibility?
-The TRAK paper was peer-reviewed and accepted at the 40th International Conference on Machine Learning (ICML 2023). The ICML review process is supposed to evaluate the theoretical methodology, empirical claims, and performance comparisons against baselines. However the reviewers and the review are not made public. Regarding badges, TRAK was not granted any official reproducibility badge (such as ACM Artifact Evaluation badges) certifying independent replication of its results.
-
-
+\label{sec:peer_review}
+The article was peer-reviewed and accepted at the 40th International Conference on Machine Learning (ICML 2023), where it was selected for an oral presentation. This review concerns the article only: nothing indicates that the code was examined, so the software itself was not peer-reviewed. The reviews are not public, which makes it impossible to know what the reviewers checked. Finally, TRAK did not receive any reproducibility badge, such as the ACM artifact badges \cite{acm_badging}, which would certify that its results had been independently reproduced.
 
 % ------------------------------------------------------------------
 \section{Experimental setup}
 \label{sec:experimental_setup}
 
-Appendix A gives the training procedure and the TRAK hyperparameters.
+\paragraph{Adequacy of the setup.} Overall, the setup supports the claims of the article. The main claim (TRAK is as effective as the most accurate methods, at a much lower cost) is tested on four datasets (CIFAR-2, CIFAR-10, QNLI, ImageNet), against seven baseline methods, with the same metric, the LDS, and the same hardware, an A100 GPU. The LDS itself is computed carefully: 100 random subsets of half of the data, five models trained on each subset to smooth out the randomness of training, and 95\,\% confidence intervals (Section 4.1). One reservation: the LDS was proposed by the same authors, and TRAK was designed to optimise it (Appendix C.3), so it is not surprising that TRAK performs well on this criterion. The article complements it with another evaluation, which removes the most influential examples, retrains the model and checks whether the prediction changes (Figure 10).
+
+\paragraph{Level of detail of the procedure.} Appendix A gives the training procedure and the hyperparameters of TRAK, but several settings are missing or differ from the released code:
 \begin{itemize}
-    \item \textbf{Training (A.1, p.~34).} ResNet-9 on CIFAR-10, learning rate 0.5, 24 epochs. The quickstart notebook uses 0.4.
-    \item \textbf{Number of models (A.2, Table A.1, p.~35).} For CIFAR-2, CIFAR-10, QNLI and ImageNet, the entry is a dash; the caption states that ``different numbers were used depending on the experiment''. To reproduce a given figure, $M$ must be found elsewhere, when it is given.
-    \item \textbf{Projection dimension (Table A.1).} $k = 20{,}000$ for CIFAR-10, versus 4,096 in the quickstart.
-    \item \textbf{Soft-thresholding (A.2).} Described as optional and used only for CIFAR-10 and ImageNet. $\lambda$ is not tuned directly: it is chosen so that each score vector keeps exactly $k$ non-zero entries, and this $k$ is cross-validated (CIFAR-10) or fixed to 1,000 (ImageNet). The final value for CIFAR-10 is not given.
-    \item \textbf{Reproduction notebook (A.1, footnote 16).} The paper states that the code release includes a notebook reproducing the CIFAR-2 results end-to-end (\texttt{examples/cifar2\_correlation.ipynb}). This notebook was removed from the repository by commit \texttt{1ec07a1} (version 0.2.0, 1 June 2023); the link is now broken. It remains accessible in the git history.
+    \item \textbf{Training (A.1, p.~34).} ResNet-9 on CIFAR-10, learning rate 0.5, 24 epochs. The authors' quickstart notebook uses 0.4.
+    \item \textbf{Number of models (A.2, Table A.1, p.~35).} For CIFAR-2, CIFAR-10, QNLI and ImageNet, the entry is left blank, with the mention that ``different numbers were used depending on the experiment''. The value is only given for some results, in Table D.2 (for instance 20 models for the LDS of 0.271 on CIFAR-10). To reproduce a given figure, $M$ must therefore be found elsewhere, when it is given.
+    \item \textbf{Projection dimension (Table A.1).} $k = 20{,}000$ for CIFAR-10, versus 4,096 in the quickstart notebook.
+    \item \textbf{Soft-thresholding (A.2).} Described as optional, and used only for CIFAR-10 and ImageNet. The threshold $\lambda$ is not chosen directly: each score vector keeps exactly $k$ non-zero entries, and this $k$ is chosen by cross-validation (CIFAR-10) or fixed to 1,000 (ImageNet). The final value for CIFAR-10 is not given.
+    \item \textbf{Reproduction notebook (A.1, footnote 16).} The article announces a notebook reproducing the CIFAR-2 results end to end (\texttt{examples/cifar2\_correlation.ipynb}). It was removed from the repository by commit \texttt{1ec07a1} (version 0.2.0, 1 June 2023), and the link is now broken. It remains accessible in the git history.
 \end{itemize}
+The evaluation is thus rigorous and well described, but the settings of TRAK itself are incomplete: for most figures, a reader cannot know exactly which settings produced them.
 
 % ------------------------------------------------------------------
-\section{Writing and structure}
+\section{Quality of the writing}
+\label{sec:writing}
 
-% TODO : à compléter après lecture (intro p. 1-2, section 2, discussion p. 24).
-% how substantial the discussion is
-% the quality of the writing
-% and the quality of the code,
-Notes so far:
-\begin{itemize}
-    \item The same letter is used for two quantities twice: $p$ (correct-class probability, and number of parameters in line 7) and $k$ (projection dimension, and number of non-zero scores in Appendix A.2).
-    \item Typos in Algorithm~1 ($\theta^\star$ for $\theta^\star_m$, $1/m$ for $1/M$) and in Eq.~17 (sums indexed by $i$ instead of $m$).
-    \item The choice of $\lambda$ is described differently in Section 3.2 (direct choice maximising the LDS) and in Appendix A.2 (indirect choice through a number of non-zero scores).
-    \item Important details (number of models, use of soft-thresholding) are only found in the appendices.
-\end{itemize}
+The article is clear and pedagogical. The method is built step by step, from logistic regression to neural networks (Section 3), and each step is motivated before being formalised. Claims are supported by references or by experiments.
+
+The discussion, however, is short, whereas it should relate the results to the question asked, go beyond the experiments and explain the limitations of the method. Section 7 of the article is a single paragraph, which recalls the results and mentions two limitations: the model must be differentiable, and the efficacy of TRAK depends on the quality of the linear approximation. Future work is deferred to Appendix G. Other limitations, although visible in the article itself, are not discussed: the cost of the best results (100 models and about 49 hours of computation for ImageNet, Table D.2), the fact that the LDS was proposed by the authors themselves, or the sensitivity of TRAK to the number of models and to the threshold. The section also states that the approximation ``is likely to continue to work for larger models'', a speculation that would rather belong in a conclusion, although discussion and conclusion are merged here.
+
+Several inaccuracies concern Algorithm~1. The letter $p$ denotes both the probability of the correct class and the number of parameters (line 7), and $k$ denotes both the projection dimension and, in Appendix A.2, the number of non-zero scores. The indices contain typos: $\theta^\star$ instead of $\theta^\star_m$ in line 11, $1/m$ instead of $1/M$ in line 15, and sums indexed by $i$ instead of $m$ in Equation 17. The number of models $M$ is used in line 4 without being listed among the inputs. Above all, the algorithm returns an $n \times n$ matrix of scores between training examples, and does not show how to compute the score of a new test example, which is the main use of TRAK; the library does it in a separate step (\texttt{score}). Finally, the choice of $\lambda$ is described in two different ways: directly, to maximise the LDS, in Section 3.2, and indirectly, through a number of non-zero scores, in Appendix A.2. These flaws are minor, but they concern the pseudocode and the settings, that is, what is needed to reimplement the method.
 
 % ------------------------------------------------------------------
 \section{Data availability (FAIR)}
-When analysing the data availability of the TRAK project, several kinds of data have to be taken into account:
-\begin{itemize}
-    \item \textbf{Benchmark datasets} (external to the project): CIFAR-10, ImageNet, SNLI, ...
-    \item \textbf{Model artifacts and ground truths generated by the authors}: for examplet model checkpoints (TRAK achieves high accuracy by ensembling gradients across multiple independently trained models) and subset masks (the LDS measures how well TRAK predicts counterfactual model behavior when subsets of training data are removed).
-    \item \textbf{TRAK output}: the pre-computed CIFAR-10 scores (shared via the Google Colab notebook) for example.
-\end{itemize}
+\label{sec:fair}
 
+The FAIR principles \cite{wilkinson2016fair} require research data to be Findable, Accessible, Interoperable and Reusable. The experiments of TRAK rely on two kinds of data: the public datasets used for training, such as CIFAR-10, and the files produced by the authors for the evaluation, hosted on Dropbox (the subsets drawn for the LDS, the margins of the retrained models, and already trained models). Table~\ref{tab:fair} assesses them criterion by criterion.
 
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Criterion} & \textbf{Public datasets (CIFAR-10, \dots)} & \textbf{Files produced by the authors (Dropbox)} \\
+\midrule
+\textbf{Findable}: persistent identifier, metadata, indexing & Yes: reference dataset, with a DOI assigned by the UCI repository (10.24432/C5889J) \cite{uci_cifar} & No: no persistent identifier and no metadata; the links only appear in the code of the notebooks and tests \\
+\addlinespace
+\textbf{Accessible}: retrievable through a standard protocol, metadata kept & Yes: downloadable over HTTPS, with a checksum to verify the files \cite{cifar_page} & Partly: downloadable over HTTPS, but nothing guarantees that the links will remain valid, and no metadata would remain if they disappeared \\
+\addlinespace
+\textbf{Interoperable}: standard formats, references to related data & Yes: three formats, including a language-independent binary format & Partly: common formats (NumPy \texttt{.npy}, PyTorch \texttt{.pt}), but nothing indicates which models or examples the rows and columns of each file correspond to \\
+\addlinespace
+\textbf{Reusable}: license, provenance, community standards & Partly: widely reused, but without an explicit license, either on the official page or on the UCI repository & No: no license, and the provenance is only described in the article \\
+\bottomrule
+\end{tabularx}
+\caption{FAIR assessment of the data used in the experiments of TRAK.}
+\label{tab:fair}
+\end{table}
 
-THe FAIR principles for data are the following:
-\begin{enumerate}
-    \item Findable
-    \item Accessible
-    \item Interoperable
-    \item Reusable
-\end{enumerate}
-
-We will look at these principles one by one in the following section. 
-
-\paragraph{Findable}
-The Findable criterion is consitituted of four subcriteria, according to Winkinson's article;
-\begin{itemize}
-    \item F1. (meta)data are assigned a globally unique and persistent identifier.
-    \item F2. data are described with rich metadata.
-    \item F3. metadata clearly and explicitly include the identifier of the data it describes.
-    \item F4. (meta)data are registered or indexed in a searchable resource.
-\end{itemize}
-In particular, the benchmark datasets used in the FAIR article follow these criteria, as they are really standard benchmarks. On the other hand, the artifacts produced by the authors of the TRAK method do not follow these principles at all: for example the custom evaluation datasets used for the CIFAR test are only available on their DropBox (with the link to this given in the source code of the cifar notebook given on their GitHub page). This artefact has neither DOI, nor any explicit metadata and is indexed in no searchable resource
-
-\paragraph{Accessible}
-The Accessible criterion can also be divided into some subcriteria:
-
-\begin{itemize}
-    \item A1. (meta)data are retrievable by their identifier using a standardized communications
-protocol
-    \begin{itemize}
-        \item A1.1. The protocol is open, free, and universally implementable
-        \item A1.2. The protocol allows for an authentication and authorization procedure, where
-necessary
-    \end{itemize}
-    \item A2. Metadata are accessible, even when the data are no longer available
-\end{itemize}
-
-As for the Findable objective, the Available one is not satisfied by the artifacts of the TRAK project. Even though all publicly linked files are downloadable over standard, open HTTPS protocols (A.1.), the data is no longer accessible if the hardcoded links (for example for the CIFAR masks as discussed just before) are no longer maintained. Thus A.2. is not true at all. 
-
-\paragraph{Interoperable}
-The interoperability criteria are the three following:
-\begin{itemize}
-    \item I1. (meta)data use a formal, accessible, shared, and broadly applicable language for knowledge
-representation
-    \item I2. (meta)data use vocabularies that follow FAIR principles
-    \item I3. (meta)data include qualified references to other (meta)data
-\end{itemize}
-
-The first criteria, I1., is rather true for the TRAK project: the artefacts are stored in widely supported scientific Python formats—NumPy .npy and PyTorch .pt state dictionaries for example. However, these artefacts include no qualified references. For example starting from a given artefact (e.g. mask.npy), it is impossible to retrieve the model checkpoints or training indices its rows and columns correspond to. 
-
-\paragraph{Reusable}
-For the last objective, the subcriteria are the following:
-\begin{itemize}
-    \item R1. meta(data) are richly described with a plurality of accurate and relevant attributes
-    \begin{itemize}
-        \item R1.1. (meta)data are released with a clear and accessible data usage license 
-        \item R1.2. (meta)data are associated with detailed provenance
-    \end{itemize}
-    \item R1.3. (meta)data meet domain-relevant community standards
-\end{itemize}
-
-As for the other three objectives, the Reusable objective is not met by the TRAK project. Even though the article's appendices describe in detail the hyperparameters used, none of the author-generated data files has a specific license and do not follow any specific community standard. 
-
-% TODO : à rédiger.
-% - CIFAR-10 : public, standard.
-% - Fichiers de référence du LDS (mask.npy, val_margins.npy) : hébergés sur
-%   Dropbox, sans identifiant pérenne (DOI) ; VERIFIER s'ils sont documentés
-%   (nombre de modèles, procédure) et si l'article les mentionne.
-% - Modèles et scores des auteurs : publiés ?
-% - Juger chaque critère : Findable, Accessible, Interoperable, Reusable.
+Public datasets thus raise few issues. The files produced by the authors, on the other hand, meet almost none of the FAIR principles, although they are what makes it possible to check the results: without the margins of the retrained models, the LDS cannot be computed without retraining hundreds of models oneself. Depositing them on a platform such as Zenodo, with a DOI, a license and a description, would have solved most of these issues.

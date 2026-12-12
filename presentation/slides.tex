@@ -1,0 +1,226 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\setbeamertemplate{navigation symbols}{}
+
+\AtBeginSection[]{
+  \begin{frame}{Outline}
+    \tableofcontents[currentsection]
+  \end{frame}
+}
+
+\title[TRAK: a reproducibility study]{TRAK: a reproducibility study of a data attribution method}
+\subtitle{Fundamentals of reproducible research and free software}
+\institute[MVA]{MVA, ENS Paris-Saclay}
+\author[Moysan, Treyer, Fonvielle]{Rémi Moysan, Jeanne Treyer, Salomé Fonvielle}
+\date{16 December 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{Introduction}
+
+\begin{frame}{Generative AI and intellectual property}
+  \vspace{2mm}
+  \centering
+  \begin{tikzpicture}[
+      blk/.style={draw=blue!60!black, rounded corners, fill=blue!6, align=center, font=\small, inner sep=5pt},
+      down/.style={-{Stealth[length=2.5mm]}, thick, blue!60!black}]
+    \node[blk, text width=13cm] (art) {\textbf{Article 27 of the Universal Declaration of Human Rights}\\[1mm]
+      ``to share in scientific advancement and its benefits'' \quad and \quad ``the protection of the moral and material interests resulting from any scientific, literary or artistic production''};
+    \node[blk, text width=5cm, below left=1.3cm and -4.6cm of art] (sci) {\textbf{Science: sharing}\\ open access, free software,\\ reproducibility};
+    \node[blk, text width=5cm, below right=1.3cm and -4.6cm of art] (cul) {\textbf{Culture: protection}\\ copyright: exclusive rights\\ for a limited time};
+    \draw[down] (art.south -| sci.north) -- (sci.north);
+    \draw[down] (art.south -| cul.north) -- (cul.north);
+    \draw[-{Stealth[length=2.5mm]}, very thick, green!50!black] ([yshift=3mm]sci.east) -- node[above, font=\scriptsize, text=green!40!black] {new means of expression} ([yshift=3mm]cul.west);
+    \draw[-{Stealth[length=2.5mm]}, very thick, dashed, red!70!black] ([yshift=-3mm]cul.west) -- node[below, font=\scriptsize, text=red!60!black, align=center] {generative AI: protected works\\ become training data} ([yshift=-3mm]sci.east);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{From control to measurement}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \begin{alertblock}{Controlling use: the law}
+        \begin{itemize}
+          \item EU AI Act: summary of training content
+          \item French bill (2026): presumption of exploitation
+        \end{itemize}
+        \vspace{1mm}
+        $\to$ contest unauthorised use
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{exampleblock}{Valuing data: attribution tools}
+        \begin{itemize}
+          \item Measure the contribution of each training example
+        \end{itemize}
+        \vspace{1mm}
+        $\to$ pay authors according to use
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}
+    Is one of these tools, \textbf{TRAK}, reproducible?
+  \end{center}
+  \vfill
+\end{frame}
+
+% =====================================================================
+\section{The TRAK project}
+
+\begin{frame}{TRAK in one example}
+  \begin{columns}[c]
+    \begin{column}{0.66\textwidth}
+      \includegraphics[width=0.92\textwidth]{images/imagenet_figure.jpeg}\\[-1mm]
+      {\tiny Figure from the TRAK repository (ImageNet), MIT License}
+      \vspace{1mm}
+
+      \small Score $\tau(z, z_i)$ of a training image $z_i$ for a test image $z$:\\
+      \alert{$\tau>0$}: more confident in the correct class; \alert{$\tau<0$}: less confident
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{block}{The project}
+        \small
+        \begin{itemize}
+          \item Python library for PyTorch (\texttt{traker})
+          \item Madry Lab, MIT
+          \item ICML 2023 (oral)
+          \item MIT License
+          \item Optional CUDA module \texttt{fast\_jl}
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{How TRAK works}
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw=blue!60!black, rounded corners, fill=blue!6, align=center, minimum height=1.5cm, text width=2.1cm, font=\small},
+      arr/.style={-{Stealth[length=2.5mm]}, thick, blue!60!black}, node distance=0.4cm]
+    \node[box] (a) {\textbf{1.} Train $M$ models on random parts of $S$};
+    \node[box, right=of a] (b) {\textbf{2.} Gradient of each example};
+    \node[box, right=of b] (c) {\textbf{3.} Random projection};
+    \node[box, right=of c] (d) {\textbf{4.} Compare test and training gradients};
+    \node[box, right=of d] (e) {\textbf{5.} Average, then soft-threshold};
+    \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d); \draw[arr] (d) -- (e);
+  \end{tikzpicture}
+  \vfill
+  \begin{block}{An average effect, relative to $S$}
+    \begin{itemize}
+      \item Training is random: two runs on the same data give different models
+      \item The effect of $z_i$ depends on the other examples (near-duplicates)
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+\begin{frame}{How TRAK is evaluated: the LDS}
+  \begin{columns}[c]
+    \begin{column}{0.42\textwidth}
+      \begin{block}{Linear Datamodeling Score}
+        \small
+        Models trained on random halves of the data. For each test image, rank the halves:
+        \begin{itemize}
+          \item by \alert{reality}: confidence of the model
+          \item by \alert{TRAK}: sum of the scores
+        \end{itemize}
+        LDS = Spearman correlation of the two rankings (1: identical, 0: unrelated)
+      \end{block}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{images/scatterplot_trak.png}\\
+      {\tiny Figure from the TRAK repository, MIT License}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Users and impact}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Users}
+        \begin{itemize}
+          \item ML researchers: a reference method
+          \item Engineers: mislabelled data, biases
+          \item Possibly rights holders and regulators
+        \end{itemize}
+      \end{block}
+      \begin{block}{TRAK on GitHub (Dec.\ 2026)}
+        248 stars, 38 forks
+      \end{block}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Citations (Google Scholar, Dec.\ 2026)}
+        \centering
+        \begin{tabular}{@{}lcr@{}}
+          \toprule
+          Method & Year & Citations \\
+          \midrule
+          Influence functions & 2017 & 5{,}458 \\
+          TracIn & 2020 & 1{,}048 \\
+          \alert{TRAK} & \alert{2023} & \alert{$\approx$ 550} \\
+          Datamodels & 2022 & $\approx$ 470 \\
+          D-TRAK & 2024 & 69 \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Economic and legal framework}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Funding and maintenance}
+        \begin{itemize}
+          \item 5 funders, \alert{3 from the US Department of Defense}
+          \item They fund the lab, not TRAK specifically
+          \item Last release: January 2024
+          \item 170 of 203 commits by one author
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Licenses}
+        \begin{itemize}
+          \item Code: \alert{MIT}, permissive
+          \item Paper: can be read and cited, not republished
+          \item Evaluation data on Dropbox: \alert{no license}
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{The article}
+\begin{frame}{The article}
+  To be completed.
+\end{frame}
+
+% =====================================================================
+\section{The code and its reproducibility}
+\begin{frame}{The code and its reproducibility}
+  To be completed.
+\end{frame}
+
+% =====================================================================
+\section{Conclusion}
+\begin{frame}{Conclusion}
+  To be completed.
+\end{frame}
+
+\end{document}

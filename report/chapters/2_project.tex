@@ -2,43 +2,36 @@
 \label{chap:project}
 
 \section{The TRAK project}
-\subsection{TRAK}
 
 TRAK (\textit{Tracing with the Randomly-projected After Kernel}) is a method that quantifies the influence of each training example on a given model output \cite{page_trak}.
 
 Imagine a model trained to recognise the painter of a painting, using works by Picasso, Monet and other artists. Shown a new canvas, it answers ``Monet'', and you want to know which training paintings weighed the most in this prediction. TRAK estimates how much the prediction would have changed had a given painting been removed from the training set, without retraining the model. To do so, it compares, for each painting, the direction in which the model's parameters would have to change to recognise it better with the direction that would make this prediction more likely \cite{page_emergentmind}. 
 
-The project is a Python library for PyTorch (\texttt{traker}), developed at the Madry Lab (MIT) and accompanied by a paper presented at ICML 2023 \cite{original_paper}. Out of the box, the library notably supports image and text classification; other tasks, such as image generation with diffusion models, require writing a dedicated extension. Its possible uses are described in Section~\ref{sec:users}. As a compact piece of research software, released under a free license and backed by a paper that describes its algorithm precisely, it lends itself well to the reproducibility study carried out in this course.
+TRAK was introduced in a paper presented at ICML 2023 \cite{original_paper} and is developed at the Madry Lab (MIT). Out of the box, it supports image and text classification; other tasks, such as image generation with diffusion models, require writing a dedicated extension. Its possible uses are described in Section~\ref{sec:users}. As a compact piece of research software, released under a free license and backed by a paper that describes its algorithm precisely, it lends itself well to a reproducibility study.
 
-\paragraph{A software library.} TRAK is a \textbf{library}: it is not a standalone application with a user interface, but a Python package built on top of PyTorch, which users call from their own code to compute attribution scores for their own models and data (see Listing~\ref{lst:trak_pipeline}). It is developed on GitHub (\texttt{MadryLab/trak}) \cite{page_git}. Most of the library is written in Python and relies on PyTorch for its computations. The only exception is an optional module, \texttt{fast\_jl}, written in CUDA, NVIDIA's language for programming GPUs directly: the authors wrote it themselves to speed up one of the most expensive steps of the method. Python code runs as it is, but this module must first be compiled for the user's GPU when the library is installed; without it, the library falls back to a slower implementation. The repository also includes a quickstart notebook on CIFAR-10 \cite{trak_quickstart}.
+\subsection{A software library}
+TRAK is distributed as a Python library, \texttt{traker}, built on PyTorch: it is not a standalone application with a user interface, but a package that users call from their own code to compute attribution scores for their own models and data (Listing~\ref{lst:trak_pipeline}). It is developed on GitHub (\texttt{MadryLab/trak}) \cite{page_git}, together with a quickstart notebook on CIFAR-10 \cite{trak_quickstart}. All of it is written in Python, except an optional module, \texttt{fast\_jl}, written in CUDA, NVIDIA's language for programming GPUs directly, which speeds up one of the most expensive steps of the method. Unlike Python code, which runs as it is, this module must first be compiled for the user's GPU when the library is installed; without it, the library falls back to a slower implementation.
 
 \subsection{Related methods}
 \label{sec:related}
 Methods such as membership inference attacks \cite{shokri2017membership} could already assess whether a data point was part of the training set, but not quantify its influence on a given output. Influence functions \cite{koh2017influence} provide such a quantification, but they rely on a convexity assumption that deep networks do not satisfy, and require inverting a matrix whose size is the square of the number of parameters, which is prohibitively expensive for large models. TRAK overcomes both limitations: it replaces the network with a linear approximation, for which the problem becomes convex again, and projects the gradients onto a low-dimensional space, where the matrix to invert becomes of manageable size. It thus provides a more reliable estimate of influence, at a much lower cost than methods that retrain the model \cite{original_paper}.
 
+According to its authors, TRAK can be as effective as datamodels, the most accurate existing method, while being 100 to 1{,}000 times faster, and as fast as gradient-based methods such as TracIn, while being significantly more accurate \cite{original_paper} (Figure~\ref{fig:scatterplot_trak}). These comparisons were made on an A100 GPU; Section~\ref{sec:experiment} shows what can be obtained with more modest resources.
+
 Since its publication, TRAK has been adapted to diffusion models, notably with D-TRAK \cite{zheng2024dtrak}.
-
-\paragraph{Why use TRAK.} According to its authors, TRAK can be as effective as datamodels, the most accurate existing method, while being 100 to 1{,}000 times faster, and as fast as gradient-based methods such as TracIn, while being significantly more accurate \cite{original_paper} (Figure~\ref{fig:scatterplot_trak}). These comparisons were made on an A100 GPU; Section~\ref{sec:experiment} shows what can be obtained with more modest resources.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.7\linewidth]{images/scatterplot_trak.png}
-    \caption{LDS (defined in Section~\ref{sec:lds}) obtained by various data attribution methods, including TRAK, as a function of computation time. Figure from the TRAK repository \cite{page_git}, reused under the MIT License; it also appears in the paper \cite{original_paper}.}
-    \label{fig:scatterplot_trak}
-\end{figure}
-
 
 \section{How TRAK works}
 \label{sec:tp2_intro}
-\subsection{General procedure}
+\subsection{What TRAK computes}
 \label{sec:general}
-\paragraph{What TRAK computes.} Given a training procedure (a model architecture and a way to train it), a training set $S = \{z_1, \dots, z_n\}$ and a test example $z$, TRAK assigns to each training example $z_i$ a score $\tau(z, z_i)$. This score estimates how much the model's output on $z$, namely its confidence in the correct class (the \emph{margin}, defined in Section~\ref{sec:lds}), depends on $z_i$: a high positive score means that including $z_i$ in the training data makes the model more confident in the correct class for $z$; a negative score means that it makes the model less confident.
+Given a training procedure (a model architecture and a way to train it), a training set $S = \{z_1, \dots, z_n\}$ and a test example $z$, TRAK assigns to each training example $z_i$ a score $\tau(z, z_i)$. This score estimates how much the model's output on $z$, namely its confidence in the correct class (the \emph{margin}, defined in Section~\ref{sec:lds}), depends on $z_i$: a high positive score means that including $z_i$ in the training data makes the model more confident in the correct class for $z$; a negative score means that it makes the model less confident.
 
-This effect is not measured in one particular model, but on average, for two reasons. First, training a neural network is random: with the same data, two training runs give different models, and the effect of $z_i$ varies from one to the other. Second, the effect of $z_i$ depends on the other examples present: if $S$ contains an almost identical image, removing $z_i$ changes almost nothing. TRAK therefore estimates the average effect of $z_i$ over many training runs, each on a random part of $S$ (\cite{original_paper}, Section~3.2 and Appendix~C.3). This effect remains relative to $S$: it depends on the other examples among which the parts are drawn.
+This effect is an average over two sources of variation. \textbf{The randomness of training}: with the same data, two training runs give different models, and the effect of $z_i$ varies from one to the other; the average is therefore taken over several training runs. \textbf{The composition of the data}: the effect of $z_i$ depends on the other examples present. For instance, if $S$ contains an image almost identical to $z_i$, removing $z_i$ from $S$ changes almost nothing, because its duplicate takes over; $z_i$ would then seem to have no effect. The average is therefore also taken over random parts of $S$, drawn from this same fixed set, some of which contain $z_i$ without its duplicate (\cite{original_paper}, Section~3.2 and Appendix~C.3). The resulting effect remains relative to $S$: it depends on the other examples among which the parts are drawn.
 
-Computing this effect directly would require retraining the model once without each training example ($n$ retrainings, 50{,}000 for CIFAR-10), and several times each. TRAK estimates it without such retraining.
+Computing this effect directly would thus require retraining the model without each training example ($n$ retrainings, 50{,}000 for CIFAR-10), several times to smooth out randomness, and on many parts of $S$. TRAK estimates it without such retraining.
 
-\paragraph{How TRAK works.} The user trains a few models, or saves several checkpoints of one training run, a cheaper option proposed by the paper (Appendix~E.3). For each model, TRAK computes, for every training example and every test example, the gradient of the model's output with respect to its parameters: it indicates in which direction the parameters should be changed to make the model more confident in the correct class for this example. These gradients have millions of values, so TRAK compresses them with a random projection; on GPU, this step can be accelerated by the \texttt{fast\_jl} module. The score of a training example for a test example is obtained by comparing their compressed gradients, then averaged over the models. The paper summarises these steps as pseudo-code (Algorithm~1, detailed in Section~\ref{sec:method}), and adds a last step, \emph{soft-thresholding}, which sets to zero the scores too small to be meaningful.
+\subsection{Procedure}
+The user trains a few models, or saves several checkpoints of one training run, a cheaper option proposed by the paper (Appendix~E.3). For each model, TRAK computes, for every training example and every test example, the gradient of the model's output with respect to its parameters: it indicates in which direction the parameters should be changed to make the model more confident in the correct class for this example. These gradients have millions of values, so TRAK compresses them with a random projection; on GPU, this step can be accelerated by the \texttt{fast\_jl} module. The score of a training example for a test example is obtained by comparing their compressed gradients, then averaged over the models. The paper summarises these steps as pseudo-code (Algorithm~1, detailed in Section~\ref{sec:method}), and adds a last step, \emph{soft-thresholding}, which sets to zero the scores too small to be meaningful.
 
 \subsection{Evaluation: the Linear Datamodeling Score}
 \label{sec:lds}
@@ -50,6 +43,13 @@ Many models are trained, each on a random half of the training data. For a test 
     \item \textbf{according to TRAK}: the sum of the scores of the images contained in each half, computed without training any model.
 \end{itemize}
 If TRAK's scores are accurate, the two rankings should be similar. Their similarity is measured with a Spearman correlation, then averaged over all test images: this is the LDS. It is 1 if the two rankings are identical and 0 if they are unrelated.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{images/scatterplot_trak.png}
+    \caption{LDS obtained by various data attribution methods, including TRAK, as a function of computation time. Figure from the TRAK repository \cite{page_git}, reused under the MIT License; it also appears in the paper \cite{original_paper}.}
+    \label{fig:scatterplot_trak}
+\end{figure}
 
 \section{Use}
 \label{sec:users}
@@ -63,7 +63,7 @@ It is also aimed at \textbf{engineers} who want to understand or improve a model
 Finally, as explained in the introduction, data attribution could eventually interest \textbf{rights holders and regulators}, to measure what a work has contributed to a model. This is not yet an established use of TRAK, but it is one of the reasons why its reproducibility matters.
 
 \subsection{Usage}
-TRAK is a Python library, published on PyPI under the name \texttt{traker} and installed with pip. The documentation and the FAQ \cite{faq} present this installation as simple, but Section~\ref{sec:experiment} shows that it fails today on a recent environment. Its use follows four steps (Listing~\ref{lst:trak_pipeline}): a \texttt{TRAKer} object is created from a trained PyTorch model and a task; the training set is processed to compute and compress the gradients (\texttt{featurize}); the test images to be explained are processed (\texttt{score}); the result is a matrix of scores, one score per pair (test image, training example). The team also provides several tutorials \cite{page_read_the_docs}.
+TRAK is installed from PyPI with pip (\texttt{pip install traker}). The documentation and the FAQ \cite{faq} present this installation as simple, but Section~\ref{sec:experiment} shows that it fails today on a recent environment. Its use follows four steps (Listing~\ref{lst:trak_pipeline}): a \texttt{TRAKer} object is created from a trained PyTorch model and a task; the training set is processed to compute and compress the gradients (\texttt{featurize}); the test images to be explained are processed (\texttt{score}); the result is a matrix of scores, one score per pair (test image, training example). The team also provides several tutorials \cite{page_read_the_docs}.
 
 \begin{lstlisting}[language=Python, basicstyle=\ttfamily\scriptsize, caption={Basic usage of TRAK, adapted from the official website \cite{page_trak}}, label={lst:trak_pipeline}]
 from trak import TRAKer
@@ -97,7 +97,7 @@ scores = traker.finalize_scores(exp_name='quickstart')
 
 The development of TRAK is funded by research grants, so the team does not need to sell it as a paid service. The development of TRAK is motivated by the long term benefit of academic research in general and by the career opportunities offered by publishing when it comes to the researchers' interest.
 
-\paragraph{Who funds TRAK, and why?} The acknowledgements of the paper list five funders: the National Science Foundation (grants CNS-1815221 and DMS-2134108), the philanthropic foundation Open Philanthropy, DARPA, the research agency of the US Department of Defense (contract HR001120C0015), and the US Air Force Research Laboratory together with the US Air Force Artificial Intelligence Accelerator (cooperative agreement FA8750-19-2-1000) \cite{original_paper}. Three of them belong to the US Department of Defense.
+The acknowledgements of the paper list five funders: the National Science Foundation (grants CNS-1815221 and DMS-2134108), the philanthropic foundation Open Philanthropy, DARPA, the research agency of the US Department of Defense (contract HR001120C0015), and the US Air Force Research Laboratory together with the US Air Force Artificial Intelligence Accelerator (cooperative agreement FA8750-19-2-1000) \cite{original_paper}. Three of them belong to the US Department of Defense.
 
 These funds are not specific to TRAK. The same DARPA contract is acknowledged in other papers of the Madry Lab, for instance on comparing learning algorithms \cite{modeldiff} or on speeding up the training of models \cite{ffcv}: it finances the research programme of the lab as a whole, which aims at making machine learning reliable enough to be deployed. The Air Force agreement is the one that created the Department of the Air Force--MIT AI Accelerator in 2019, with about 15 million dollars per year, to carry out fundamental research whose stated goal is ``to give the United States a competitive advantage in the defense and civilian sectors'' \cite{mit_aia, daf_aia}. Open Philanthropy, for its part, granted 1.43 million dollars over three years to Aleksander Madry's research on adversarial robustness, as part of its programme on the potential risks of advanced AI \cite{openphil_madry}.
 

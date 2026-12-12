@@ -1,15 +1,22 @@
 \chapter{Conclusion}
 \label{chap:conclusion}
 
-% TODO (étape 3) : unifier les deux conclusions ci-dessous (ancienne conclusion TP2 + notes TP3).
-To conclude, the reproducibility of the TRAK project is not perfect. It is neither entirely repeatable nor reproducable nor replicable. However, it is still possible to understand the method theoretically from the paper, and the code given on the GitHub page is sufficient to understand what is happening and to try it out, doing some minor tweaks. 
-All in all, the lack of reproducibility, stems mainly from the fact that the project is not maintained anymore, as we have seen with our reproducibility experiment which was made difficult because some of the libraries used in the original project are outdated. Thus, even though initially the project aimed to be reproducible (by making the code available for example), severeal problems (missing parameters and settings, depredcated libraries, ...) now make it impossible to get the exact same results. However, as the method is rather well described in the article, the project is probably (we say probably as we have not tried this ourseleves) almost replicable - minus some problems identified in section \ref{sec:3_labels}. 
+TRAK is a research project which provided a really promising data attribution method, that was both presented at the ICML 2023 conference and released as a Python library under a permissive free software license (MIT). However, our study shows that its reproducibility is not complete. Because of the randomness in the experiments, we can only repeat the results statistically. Moreover, there is no script provided that allows us to reproduce fully all the experiments of the article: on one hand, reproducing them identically would take a lot of computational power; on the other hand, some code is missing to fully get the results of the paper while some other parts became outdated in the code. We still managed to run the notebook tutorial and obtain similar results to the ones presented in the article, although there is some randomness since no seed was fixed in the original notebook. When it comes to replicability, it is also partial since some experimental settings are not fully described and in some cases the code is a bit different from the pseudocode.
+
+Those limitations are clearly not a sign of a lack of transparency (since the code remains open) but it is rather an expected situation for an academic research project carried out and maintained by a few researchers if not only one. This explains why the code is not really up to date anymore, hence the installation issue. The data storage is also not as rigorous as it could be: the code is stored on GitHub while some other data is stored on Dropbox, with no DOI in both cases. The Git repository was not archived on Software Heritage either. Moreover, the code provided was more designed to apply the TRAK method than to reproduce the experiments and the figures of the paper. 
+
+Going back to the concrete case of copyright in the introduction, this study highlights a usable technique to perform data attribution in this context. However, on a technical level, TRAK computes a mean effect of a sample on a training procedure; we indeed average the effect over many different models trained according to this procedure. For models that are very computationally expensive to train, such as modern generative models, it may be intractable for this use as of now. Moreover, a juridical use of such a tool would require a more rigorous reproducibility and which is preserved over time.
+% Ancienne conclusion
+% % TODO (étape 3) : unifier les deux conclusions ci-dessous (ancienne conclusion TP2 + notes TP3).
+% To conclude, the reproducibility of the TRAK project is not perfect. It is neither entirely repeatable nor reproducable nor replicable. However, it is still possible to understand the method theoretically from the paper, and the code given on the GitHub page is sufficient to understand what is happening and to try it out, doing some minor tweaks. 
+% All in all, the lack of reproducibility, stems mainly from the fact that the project is not maintained anymore, as we have seen with our reproducibility experiment which was made difficult because some of the libraries used in the original project are outdated. Thus, even though initially the project aimed to be reproducible (by making the code available for example), severeal problems (missing parameters and settings, depredcated libraries, ...) now make it impossible to get the exact same results. However, as the method is rather well described in the article, the project is probably (we say probably as we have not tried this ourseleves) almost replicable - minus some problems identified in section \ref{sec:3_labels}. 
 
 
 
-%  If the software is not fully reproducible, what do you think might be the cause? (you might
-% speculate a little bit here).
+% %  If the software is not fully reproducible, what do you think might be the cause? (you might
+% % speculate a little bit here).
 
-% TODO
-% Limite à mentionner : TRAK estime l'effet moyen d'un exemple sur la
-% procédure d'entraînement, pas son rôle dans un modèle déployé précis.
+% % TODO
+% % Limite à mentionner : TRAK estime l'effet moyen d'un exemple sur la
+% % procédure d'entraînement, pas son rôle dans un modèle déployé précis.
+

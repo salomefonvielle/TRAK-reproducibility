@@ -2,28 +2,70 @@
 \label{chap:code}
 \label{chap:tp3}
 
+This chapter draws on the course slides on evaluating reproducible research, for the ACM definitions and the comparison between pseudocode and code \cite{colom_writing}, and on persistent identifiers for software \cite{colom_swhid}.
+
 \section{The software as a research artifact}
 \label{sec:criteria}
 
-\paragraph{Dependence on 3rd-party libraries}
-TRAK mainly relies on the standard PyTorch library, which is very stable. However, because standard PyTorch operations were not memory-efficient enough for the calculations of TRAK, the developers used their own custom made GPU code, which can be installed with \texttt{pip install traker[fast]}. This is the part that failed in our reproducibility experiment, because of tools that have evolved since 2023: recent versions of pip, which compile packages in isolation, and CUDA 13, which no longer supports the GPU generation targeted by the authors (see Section~\ref{sec:experiment}).
+We first review TRAK as a piece of software: what it depends on, how it is tested, how its code is written, how its versions are identified, and which artifacts it provides. Table~\ref{tab:criteria} summarises the findings.
 
+\subsection{Dependencies}
+TRAK mainly relies on PyTorch, a widely used and actively maintained library. The authors also wrote their own GPU module, \texttt{fast\_jl}, installed with \texttt{pip install traker[fast]}, because projecting the gradients with standard PyTorch operations requires storing a very large random matrix and is slow (Appendix~B of the paper). This module is the part that failed in our experiment, because tools have evolved since 2023: recent versions of pip compile packages in isolation, and CUDA 13 no longer supports the GPU generation targeted by the authors (Section~\ref{sec:experiment}).
 
-\paragraph{Tests in the software.}
-The Git repository of TRAK contains a whole folder of test files which are compatible with the \texttt{pytest} command. Those tests make sure the behavior of functions and classes remains consistent after a code update, which is practical for a free software which could be enhanced by its own users. For example, \texttt{test\_jl} checks for the expected statistical properties of the projection used in the TRAK method. The marker \texttt{cuda} provided in \texttt{pytest.ini} also allows to run specifically CPU or GPU tests (since some tests require a compatible NVIDIA GPU). 
+\subsection{Tests}
+The repository contains a folder of tests, run with \texttt{pytest}. Most of them check that functions keep the same behaviour after a change of the code; for instance, \texttt{test\_jl} checks the statistical properties of the random projection. A marker separates the tests that need a GPU from the others. Two tests are closer to reproducibility: they compute TRAK scores on CIFAR-2 and CIFAR-10 from models trained by the authors, but they only check that the LDS exceeds a minimum value (Section~\ref{sec:3_labels}).
 
+\subsection{Code quality}
+The library is compact, about 3,000 lines of Python in eight modules, and carefully written. Public functions are documented with docstrings, from which the online documentation is generated automatically, so that it stays in sync with the code \cite{page_read_the_docs}. Comments often explain why the code does something, not how: for instance, the inverse of a matrix is rescaled ``to avoid numerical issues when going to float16''. A continuous integration workflow runs a style check and the tests that do not need a GPU for each proposed change, and a contribution guide explains how to add an extension \cite{page_git}.
 
-\paragraph{Code quality.} The library is compact, about 3,000 lines of Python in eight modules, and carefully written. Public functions are documented with docstrings, from which the online documentation is generated automatically with Sphinx, which prevents it from getting out of sync with the code \cite{page_read_the_docs}. Comments often explain why the code does something, not how: for instance, the inverse of the matrix is rescaled ``to avoid numerical issues when going to float16'', and the Gaussian projection is used on CPU because drawing coefficients $\pm 1$ is not supported there in half precision. A continuous integration workflow runs, for each proposed change, a style check (flake8) and the tests that do not require a GPU, and a contribution guide explains how to add an extension \cite{page_git}.
+Two choices, however, harm reproducibility:
+\begin{itemize}
+    \item \textbf{Dependencies are not pinned}: the installation file only requires \texttt{torch>=2.0.0}, \texttt{numpy} and \texttt{tqdm}, without upper bounds or environment file, so each installation uses the versions of the moment.
+    \item \textbf{Continuous integration only tests Python 3.8 to 3.10}, whereas current environments such as Google Colab use Python 3.13.
+\end{itemize}
+Both partly explain why the installation failed in our experiment.
 
-Two points, however, harm reproducibility. Dependencies are not pinned: the installation file only requires \texttt{torch>=2.0.0}, \texttt{numpy} and \texttt{tqdm}, without upper bounds or environment file, so that each installation uses the versions of the moment. And continuous integration only tests Python 3.8 to 3.10, versions that are no longer those of current environments such as Google Colab, which uses Python 3.13. These two choices partly explain why the installation failed in our experiment (Section~\ref{sec:experiment}).
+\subsection{Versions and identifiers}
+Ten versions of TRAK have been released, from version 0.1.0 (March 19, 2023) to version 0.3.2 (January 17, 2024) \cite{page_git}. Semantic versioning (\texttt{MAJOR.MINOR.PATCH}) is rather well respected: bug fixes and deeper changes, such as the move to PyTorch 2, are distinguished.
 
-\paragraph{Software labelling.}
-Ten versions of TRAK have been released since March 19, 2023 (\texttt{TRAK v0.1.0}). The last version (\texttt{TRAK v0.3.2}) was released on January 17, 2024 \cite{page_git}. The semantic versioning \texttt{MAJOR.MINOR.PATCH} is rather respected: the contributors distinguish between bug fixes (patch) and more fundamental changes (although still ``minor'', such as the migration to PyTorch $\ge 2.0.0$). Although the paper associated with TRAK owns a DOI, the code stored on GitHub does not; the \texttt{README.md} file, for example, only requires users to cite the code by citing the research paper (specifically the preprint, with DOI \texttt{10.48550/arXiv.2303.14186}). Finally, the GitHub repository of TRAK is not archived as such on Software Heritage: nobody requested it, and it was not crawled automatically. Its ten released versions were nevertheless archived indirectly on 5 June 2025, through the index of Go packages (\texttt{pkg.go.dev}), as snapshots of the source code without the git history; this route was not intended by the authors, since TRAK is not written in Go. The last version, 0.3.2, can thus be cited with a persistent identifier, \texttt{swh:1:rel:5ecf0ee32b2da73e1c21b4766c09efa73113ef6d} \cite{swh_trak}, which the authors themselves do not provide.
-Apart from this accidental copy, TRAK relies on GitHub to keep its history, which is less reliable for long-term reproducibility, since the authors of a GitHub repository can still alter its history or delete tags afterwards. Moreover, long-term preservation then relies on a private company driven by financial incentives, which poses sustainability and accessibility risks (as illustrated by the shutdown of Google Code).
+The code itself has no DOI: the README asks users to cite the paper instead (DOI \texttt{10.48550/arXiv.2303.14186}). The GitHub repository is not archived as such on Software Heritage. Its ten versions were nevertheless archived indirectly on 5 June 2025, through the index of Go packages (\texttt{pkg.go.dev}), as snapshots of the source code without the git history; this is not a route the authors chose, since TRAK is not written in Go. The last version can thus be cited with a persistent identifier, \texttt{swh:1:rel:5ecf0ee32b2da73e1c21b4766c09efa73113ef6d} \cite{swh_trak}, which the authors themselves do not provide.
 
+Apart from this indirect copy, which the repository and the documentation never mention, TRAK relies on GitHub to keep its history. This is less reliable in the long term: the authors can still rewrite the history or delete versions, and preservation depends on a private company, as the shutdown of Google Code showed.
 
-\paragraph{Available artifacts}
-Several artifacts are available for TRAK: the source code, distributed on GitHub and PyPI \cite{page_git}; the paper, which describes the algorithm as pseudocode (Algorithm~1) \cite{original_paper}; and the datasets used in the experiments, which are all public (CIFAR-10, ImageNet, QNLI, MS COCO). For the CIFAR-10 benchmark, the authors also provide model checkpoints and the reference results needed to compute the LDS (Section~\ref{sec:lds}), namely the margins of models retrained on random halves of the training data; according to the quickstart notebook, these files come from 10,000 trained models \cite{trak_quickstart}. Finally, two outputs can be used to compare one's own results with the authors': the main figure of the paper (Figure~\ref{fig:scatterplot_trak}), and a figure in the documentation showing, for three test images, the five most influential training images. The licenses of these artifacts are discussed in Section~\ref{sec:license}, and the availability of the data files in Section~\ref{sec:fair}.
+\subsection{Available artifacts}
+The following artifacts are available:
+\begin{itemize}
+    \item the \textbf{source code}, on GitHub and PyPI \cite{page_git};
+    \item the \textbf{paper}, which describes the algorithm as pseudocode (Algorithm~1) \cite{original_paper};
+    \item the \textbf{datasets} of the experiments, which are all public (CIFAR-10, ImageNet, QNLI, MS COCO);
+    \item for CIFAR-10, \textbf{trained models} and the \textbf{reference results} needed to compute the LDS (Section~\ref{sec:lds}), namely the margins of models retrained on random halves of the data, which come from 10,000 trained models according to the quickstart notebook \cite{trak_quickstart};
+    \item two \textbf{figures} to compare one's own results with: the main figure of the paper (Figure~\ref{fig:scatterplot_trak}), and a figure of the documentation showing, for three test images, the five most influential training images.
+\end{itemize}
+Their licenses are discussed in Section~\ref{sec:license}, and the availability of the data files in Section~\ref{sec:fair}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.6cm}@{}}
+\toprule
+\textbf{Question} & \textbf{Answer for TRAK} & \textbf{Verdict} \\
+\midrule
+Does it install as documented? & No: the CUDA module no longer compiles with current tools & Problem \\
+\addlinespace
+Is the environment fixed? & No: dependencies are not pinned, and only old Python versions are tested & Problem \\
+\addlinespace
+Is the code readable and documented? & Yes: docstrings, comments explaining why, continuous integration & Good \\
+\addlinespace
+Do the tests check the paper's results? & No: they only check that the LDS exceeds 0.05, far below the paper's values & Partial \\
+\addlinespace
+Can a precise version be cited? & No DOI for the code, but an indirect Software Heritage identifier & Partial \\
+\addlinespace
+Are the files needed to check the results available? & Only for CIFAR-10, on Dropbox, without license & Partial \\
+\bottomrule
+\end{tabularx}
+\caption{Summary of the review of TRAK as a piece of software.}
+\label{tab:criteria}
+\end{table}
 
 % ------------------------------------------------------------------
 \section{Pseudocode versus implementation}
@@ -54,36 +96,45 @@ The paper summarises TRAK in Algorithm~1 (Section~3.4, p.~11). It can be read in
 \end{enumerate}
 
 \subsection{Comparison with the code}
-We compared each line of Algorithm~1 with the library code (commit \texttt{35f8446}).
+We compared each line of Algorithm~1 with the code of the library (commit \texttt{35f8446}). Table~\ref{tab:pseudocode} lists the lines where the two differ.
 
-{\small
-\begin{tabularx}{\linewidth}{@{}p{1.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}p{1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Line} & \textbf{Paper} & \textbf{Code} \\
+\textbf{Line} & \textbf{Algorithm 1 (paper)} & \textbf{Library (code)} \\
 \midrule
-1 & Inputs: $\mathcal{A}$, $S$, $\alpha$, $p$, $k$ & $M$ and $\lambda$ are not listed as inputs \\
-2 & $\mathbf{T} \in \mathbb{R}^{n \times n}$ & (test examples) $\times\, n$ in practice, stored transposed \\
-4-6 & Train $M$ models on random subsets & Not done by the library (user loads checkpoints with \texttt{load\_checkpoint}); the quickstart uses 5 checkpoints of a single run on the full dataset \\
-7 & Gaussian projection, new matrix per model & CPU: Gaussian; GPU: Rademacher ($\pm 1$), with or without \texttt{fast\_jl} (\texttt{traker.py}, l.~240-270). Seed fixed (\texttt{projector\_seed=0}, offset by model id) \\
-10 & $\phi_i = \mathbf{P}^\top \nabla_\theta f$ & Divided by \texttt{normalize\_factor} $= \sqrt{\#\text{params}}$ (l.~426); cancels out in the score when \texttt{lambda\_reg} $= 0$ \\
-11 & $1 - p(z_i; \theta^\star)$ (typo: should be $\theta^\star_m$) & \texttt{1 - ps} in \texttt{get\_out\_to\_loss\_grad}, stored as a vector \\
-15 & Plain average over models; typo $1/m$ for $1/M$ & Optional ridge term \texttt{lambda\_reg} (0 by default); inverse rescaled by its mean absolute value, model by model (\texttt{score\_computers.py}, l.~166), so the average is in fact weighted \\
-16 & \textsc{Soft-Threshold} & Not implemented anywhere in the library \\
+1 & Inputs: $\mathcal{A}$, $S$, $\alpha$, $p$, $k$. The number of models $M$ and the threshold $\lambda$ are used later but not listed & \texttt{TRAKer} takes the model, the task, the size of $S$ and $k$ (\texttt{proj\_dim}); $M$ is the number of checkpoints the user loads; there is no $\lambda$, since soft-thresholding is not implemented \\
+\addlinespace
+2 & Output: an $n \times n$ matrix of scores between training examples; test examples do not appear & A matrix of size $n \times$ (number of test examples): test examples are given separately, in the \texttt{score} step \\
+\addlinespace
+4--6 & Train $M$ models, each on a random subset of $S$ & The library does not train models: the user provides checkpoints. The quickstart uses 5 checkpoints of a single run on all of $S$ \\
+\addlinespace
+7 & Projection with Gaussian coefficients, a new matrix for each model & Gaussian coefficients on CPU, coefficients $\pm 1$ on GPU (\texttt{traker.py}, l.~240--270). The random seed is fixed for each model, so the same projection is drawn at each run \\
+\addlinespace
+10 & Compressed gradient $\phi_i = \mathbf{P}^\top \nabla_\theta f$ & Also divided by the square root of the number of parameters (l.~426), which has no effect on the scores by default \\
+\addlinespace
+11 & Weight $1 - p(z_i; \theta^\star)$; $\theta^\star$ should be $\theta^\star_m$ & Same weight, computed in \texttt{get\_out\_to\_loss\_grad} \\
+\addlinespace
+15 & Plain average over the $M$ models; $1/m$ should be $1/M$ & Each model is first divided by its own factor (\texttt{score\_computers.py}, l.~166), so the average is in fact weighted. An optional regularisation term, \texttt{lambda\_reg}, is set to 0 by default \\
+\addlinespace
+16 & Soft-thresholding & Not implemented \\
 \bottomrule
 \end{tabularx}
-}
+\caption{Differences between Algorithm~1 of the paper and the code of the library.}
+\label{tab:pseudocode}
+\end{table}
 
-Other points not mentioned in the paper:
+The code also makes three choices that the paper does not mention:
 \begin{itemize}
-    \item \textbf{Hardware dependence.} CPU and GPU use different projections, so the same experiment does not give exactly the same scores on both.
-    \item \textbf{Half precision} by default (\texttt{use\_half\_precision=True}), which motivates the rescaling of the inverse according to the code comments.
-    \item \textbf{Fallback.} If \texttt{fast\_jl} cannot be loaded, the library logs an error and continues with a slower projector: the compiled module is not required to run TRAK.
-    \item \textbf{``As implemented''.} Algorithm~1 is titled ``as implemented'', but the released library does not implement line 16. A user of the library does not obtain the estimator of Eq.~17.
+    \item \textbf{The results depend on the hardware}: since CPU and GPU use different projections (line 7), the same experiment does not give exactly the same scores on both.
+    \item \textbf{Computations are done in half precision} (16-bit numbers) by default; according to the comments of the code, this is why each model is divided by its own factor (line 15).
+    \item \textbf{The compiled module is optional}: if \texttt{fast\_jl} cannot be loaded, the library continues with a slower projection.
 \end{itemize}
+On the positive side, the authors chose pseudo-random projections on purpose, so that experiments can be reproduced exactly (Appendix~B).
 
-On the positive side, the authors explicitly chose pseudo-random projections so that experiments can be reproduced exactly (Appendix B).
-
-\paragraph{Assessment.} A pseudocode should describe exactly what the code does, without hidden hyperparameters, and any pre- or post-processing or optimisation should be explained in the paper \cite{colom_writing}. TRAK only partly meets these requirements. The overall structure of Algorithm~1 is found in the library, split into three steps (\texttt{featurize}, \texttt{finalize\_features} and \texttt{score}). However, the code contains two settings that the paper does not mention (\texttt{normalize\_factor}, which has no effect by default, and the rescaling of the inverse, which changes the weight of each model); it does not implement the post-processing of line 16; and on GPU it uses by default an optimisation, the projection with coefficients $\pm 1$, which Appendix B mentions without explaining why it gives equivalent results. Finally, the names used in the code differ from those of the paper (\texttt{proj\_dim} for $k$, \texttt{out\_to\_loss} for the weights $Q$), which makes the comparison harder.
+\paragraph{Assessment.} A pseudocode should describe exactly what the code does, without hidden hyperparameters, and any pre- or post-processing or optimisation should be explained in the paper \cite{colom_writing}. TRAK only partly meets these requirements. The overall structure of Algorithm~1 is found in the library, split into three steps (\texttt{featurize}, \texttt{finalize\_features} and \texttt{score}). However, the code contains two settings that the paper does not mention (\texttt{normalize\_factor}, which has no effect by default, and the rescaling of the inverse, which changes the weight of each model); it does not implement the post-processing of line 16; and on GPU it uses by default an optimisation, the projection with coefficients $\pm 1$, which Appendix B mentions without explaining why it gives equivalent results. The names used in the code also differ from those of the paper (\texttt{proj\_dim} for $k$, \texttt{out\_to\_loss} for the weights), which makes the comparison harder. Finally, although Algorithm~1 is titled ``as implemented'', a user of the library does not obtain the estimator of the paper, since its last step is missing.
 
 \section{Reproducibility according to the ACM definitions}
 \label{sec:3_labels}
@@ -142,7 +193,7 @@ Soft-thresholding & yes (Appendix~A.2) & no \\
 \label{tab:protocol}
 \end{table}
 
-\paragraph{Results.} The trained model reaches a test accuracy of 91.8\%. TRAK scores were computed for all 10,000 test images, and we obtain an LDS of 0.090. The documentation also shows, for three test images, the five most influential training images obtained by the authors, which we can compare to ours. For the airplane and the deer, our results are similar to theirs: the most influential images mostly belong to the same class and look alike. For the frog, however, the authors obtain five frogs, whereas none of our five images is a frog.
+\paragraph{Results.} The trained model reaches a test accuracy of 91.8\%. TRAK scores were computed for all 10,000 test images, and we obtain an LDS of 0.090. The documentation also shows, for three test images, the five most influential training images obtained by the authors, which we can compare to ours. For the airplane and the deer, our results are similar to theirs: the most influential images mostly belong to the same class and look alike. For the frog, however, the authors obtain five frogs, whereas none of our five images is a frog; Section~\ref{sec:more_exp} examines whether this is unusual.
 
 \paragraph{Interpretation.} Our LDS is low, but consistent with the paper. In its main figure (Figure~\ref{fig:scatterplot_trak}), TRAK's LDS on CIFAR-10 ranges from about 0.05 for the cheapest setting to about 0.53 for the most expensive one (in computation time), and our value of 0.090 lies between the two cheapest settings (about 0.05 and 0.11). It is also above the minimum value required by the authors' own tests (0.05). The gap with the paper's best results can be explained by our lightweight setting: a single training run instead of many models, smaller compressed gradients, and no soft-thresholding. Moreover, some sources of randomness are not controlled in the notebook (no random seed, random image flips left active when computing the gradients of the training images), which may explain why our influential images differ from the authors' for the frog.
 
@@ -152,14 +203,18 @@ We thus ran TRAK's pipeline end to end, with results consistent with the paper f
 
 
 % ------------------------------------------------------------------
-\subsection{Reproduction of the article's results}
+\subsection{Further analyses of the scores}
+\label{sec:more_exp}
+% TODO : compléter avec les expériences 3.4 (nombre de sauvegardes) et 3.5 (moyenne simple ou pondérée) une fois terminées, et ajouter les figures.
+We analysed the scores of our run further, without retraining any model, to understand our LDS and to measure the effect of some of the differences between the paper and the code. The code of these analyses is in the third part of our notebook.
 
-% TODO : reprendre l'expérience du TP2 sous l'angle de l'article.
-Our run of the quickstart gives an LDS of 0.090 on CIFAR-10. % VERIFIER la valeur dans le notebook final
-This setting differs from the paper's on several points: one training run instead of $M$ models, learning rate 0.4 instead of 0.5, $k = 4{,}096$ instead of 20,000, and no soft-thresholding. In the main figure of the paper, the LDS of TRAK on CIFAR-10 increases with the number of models. % VERIFIER les valeurs sur la figure (environ 0,06 à 0,54 ?)
+\paragraph{LDS image by image.} The LDS of 0.090 is an average over 10,000 test images. The correlation is positive for 99.9\% of them, so TRAK's predictions almost always go in the right direction, but weakly. The LDS varies with the class, from 0.057 for automobiles to 0.131 for dogs; frogs are among the lowest, at 0.067.
 
-% Pistes : relancer avec plusieurs modèles ; ajouter le seuillage doux ;
-% récupérer le notebook CIFAR-2 dans l'historique git et le faire tourner.
+\paragraph{The frog example.} If the five most influential training images were drawn at random, the probability of drawing no frog would be 59\%, since frogs make up 10\% of the training set. In our run, 31.5\% of the test frogs have no frog among their five most influential images, and only about 2\% have five frogs, as in the example of the documentation. Our result for this image is therefore not unusual with these settings: it concerns about one test frog in three. Frogs are also one of the classes for which TRAK finds the fewest images of the same class, about 1.3 out of 5 on average, compared with about 4.8 for dogs. The example of the documentation thus corresponds to a favourable case, rare with these settings.
+
+\paragraph{Soft-thresholding.} We applied the last step of Algorithm~1, which the library does not implement, following Appendix~A.2: for each test image, only the $k$ largest scores in absolute value are kept, and they are shrunk by the next one. The LDS goes from 0.090 without thresholding to 0.092 at best, for $k$ between 1,000 and 2,000, and decreases when fewer scores are kept (0.081 for $k = 50$). With our settings, the missing step therefore explains almost none of the gap with the paper; the best $k$ is moreover chosen on the data used for the evaluation, which slightly overestimates the gain.
+
+\paragraph{Number of checkpoints.} With a single checkpoint instead of five, the LDS falls from 0.090 to 0.044.
 
 \section{Comparison with similar projects}
 \label{sec:comparison}

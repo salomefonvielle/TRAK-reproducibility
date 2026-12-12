@@ -1,11 +1,27 @@
-\documentclass[aspectratio=169]{beamer}
+\documentclass[aspectratio=169,12pt]{beamer}
 \usetheme{Madrid}
+\usefonttheme[onlymath]{serif}
+\usepackage{lmodern}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamerfont{block title}{size=\normalsize}
+\setbeamerfont{caption}{size=\scriptsize}
+\setbeamersize{text margin left=8mm, text margin right=8mm}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{booktabs}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 \setbeamertemplate{navigation symbols}{}
+
+
+% Key message at the bottom of a slide
+\setbeamercolor{takeaway}{fg=white,bg=structure.fg!85!black}
+\newcommand{\takeaway}[1]{%
+  \par\vspace{1.5mm}%
+  \begin{beamercolorbox}[rounded=true,wd=\textwidth,sep=5pt]{takeaway}%
+    \small\textbf{$\Rightarrow$}\ #1%
+  \end{beamercolorbox}}
 
 \AtBeginSection[]{
   \begin{frame}{Outline}
@@ -36,17 +52,18 @@
   \vspace{2mm}
   \centering
   \begin{tikzpicture}[
-      blk/.style={draw=blue!60!black, rounded corners, fill=blue!6, align=center, font=\small, inner sep=5pt},
-      down/.style={-{Stealth[length=2.5mm]}, thick, blue!60!black}]
-    \node[blk, text width=13cm] (art) {\textbf{Article 27 of the Universal Declaration of Human Rights}\\[1mm]
+      blk/.style={draw=structure.fg, rounded corners, fill=structure.fg!7, align=center, font=\footnotesize, inner sep=5pt},
+      down/.style={-{Stealth[length=2.5mm]}, thick, structure.fg}]
+    \node[blk, text width=12.2cm, font=\footnotesize] (art) {\textbf{Article 27 of the Universal Declaration of Human Rights}\\[1mm]
       ``to share in scientific advancement and its benefits'' \quad and \quad ``the protection of the moral and material interests resulting from any scientific, literary or artistic production''};
-    \node[blk, text width=5cm, below left=1.3cm and -4.6cm of art] (sci) {\textbf{Science: sharing}\\ open access, free software,\\ reproducibility};
-    \node[blk, text width=5cm, below right=1.3cm and -4.6cm of art] (cul) {\textbf{Culture: protection}\\ copyright: exclusive rights\\ for a limited time};
+    \node[blk, text width=4.2cm, below left=1.3cm and -4.2cm of art] (sci) {\textbf{Science: sharing}\\ open access, free software,\\ reproducibility};
+    \node[blk, text width=4.2cm, below right=1.3cm and -4.2cm of art] (cul) {\textbf{Culture: protection}\\ copyright: exclusive rights\\ for a limited time};
     \draw[down] (art.south -| sci.north) -- (sci.north);
     \draw[down] (art.south -| cul.north) -- (cul.north);
     \draw[-{Stealth[length=2.5mm]}, very thick, green!50!black] ([yshift=3mm]sci.east) -- node[above, font=\scriptsize, text=green!40!black] {new means of expression} ([yshift=3mm]cul.west);
     \draw[-{Stealth[length=2.5mm]}, very thick, dashed, red!70!black] ([yshift=-3mm]cul.west) -- node[below, font=\scriptsize, text=red!60!black, align=center] {generative AI: protected works\\ become training data} ([yshift=-3mm]sci.east);
   \end{tikzpicture}
+  \takeaway{Protected works become the raw material of AI research.}
 \end{frame}
 
 \begin{frame}{From control to measurement}
@@ -76,6 +93,7 @@
     Is one of these tools, \textbf{TRAK}, reproducible?
   \end{center}
   \vfill
+  \takeaway{Paying by use requires \textbf{measuring} contributions.}
 \end{frame}
 
 % =====================================================================
@@ -83,34 +101,32 @@
 
 \begin{frame}{TRAK in one example}
   \begin{columns}[c]
-    \begin{column}{0.66\textwidth}
-      \includegraphics[width=0.92\textwidth]{images/imagenet_figure.jpeg}\\[-1mm]
+    \begin{column}{0.6\textwidth}
+      \includegraphics[width=0.83\textwidth]{images/imagenet_figure.jpeg}\\[-1mm]
       {\tiny Figure from the TRAK repository (ImageNet), MIT License}
-      \vspace{1mm}
-
-      \small Score $\tau(z, z_i)$ of a training image $z_i$ for a test image $z$:\\
-      \alert{$\tau>0$}: more confident in the correct class; \alert{$\tau<0$}: less confident
     \end{column}
-    \begin{column}{0.31\textwidth}
-      \begin{block}{The project}
-        \small
+    \begin{column}{0.38\textwidth}
+      \begin{block}{Reading the figure}
+        \footnotesize
         \begin{itemize}
-          \item Python library for PyTorch (\texttt{traker})
-          \item Madry Lab, MIT
-          \item ICML 2023 (oral)
-          \item MIT License
-          \item Optional CUDA module \texttt{fast\_jl}
+          \item \alert{$\tau > 0$}: same class, helps
+          \item \alert{$\tau < 0$}: similar look, other class, hurts
         \end{itemize}
       \end{block}
     \end{column}
   \end{columns}
+  \vspace{1mm}
+  \begin{block}{Input and output}
+    \footnotesize training procedure, training set $S$, test examples\quad$\Rightarrow$\quad one score $\tau(z, z_i)$ per pair
+  \end{block}
+  \takeaway{Shared features (stripes) can \textbf{hurt} a prediction.}
 \end{frame}
 
-\begin{frame}{How TRAK works}
+\begin{frame}{How TRAK works and how it is evaluated}
   \centering
   \begin{tikzpicture}[
-      box/.style={draw=blue!60!black, rounded corners, fill=blue!6, align=center, minimum height=1.5cm, text width=2.1cm, font=\small},
-      arr/.style={-{Stealth[length=2.5mm]}, thick, blue!60!black}, node distance=0.4cm]
+      box/.style={draw=structure.fg, rounded corners, fill=structure.fg!7, align=center, minimum height=1.25cm, text width=2.15cm, font=\footnotesize},
+      arr/.style={-{Stealth[length=2.5mm]}, thick, structure.fg}, node distance=0.35cm]
     \node[box] (a) {\textbf{1.} Train $M$ models on random parts of $S$};
     \node[box, right=of a] (b) {\textbf{2.} Gradient of each example};
     \node[box, right=of b] (c) {\textbf{3.} Random projection};
@@ -118,34 +134,22 @@
     \node[box, right=of d] (e) {\textbf{5.} Average, then soft-threshold};
     \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d); \draw[arr] (d) -- (e);
   \end{tikzpicture}
-  \vfill
-  \begin{block}{An average effect, relative to $S$}
-    \begin{itemize}
-      \item Training is random: two runs on the same data give different models
-      \item The effect of $z_i$ depends on the other examples (near-duplicates)
-    \end{itemize}
-  \end{block}
-\end{frame}
-
-\begin{frame}{How TRAK is evaluated: the LDS}
-  \begin{columns}[c]
-    \begin{column}{0.42\textwidth}
-      \begin{block}{Linear Datamodeling Score}
-        \small
-        Models trained on random halves of the data. For each test image, rank the halves:
-        \begin{itemize}
-          \item by \alert{reality}: confidence of the model
-          \item by \alert{TRAK}: sum of the scores
-        \end{itemize}
-        LDS = Spearman correlation of the two rankings (1: identical, 0: unrelated)
+  \vspace{2mm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{An average effect, relative to $S$}
+        \footnotesize
+        Over training runs and over random parts of $S$
       \end{block}
     \end{column}
-    \begin{column}{0.56\textwidth}
-      \centering
-      \includegraphics[width=\textwidth]{images/scatterplot_trak.png}\\
-      {\tiny Figure from the TRAK repository, MIT License}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Evaluation: the LDS}
+        \footnotesize
+        Do the scores predict models trained on random halves of $S$?
+      \end{block}
     \end{column}
   \end{columns}
+  \takeaway{A contribution \textbf{relative to the corpus}, judged by the authors' own metric.}
 \end{frame}
 
 \begin{frame}{Users and impact}
@@ -153,9 +157,9 @@
     \begin{column}{0.44\textwidth}
       \begin{block}{Users}
         \begin{itemize}
-          \item ML researchers: a reference method
-          \item Engineers: mislabelled data, biases
-          \item Possibly rights holders and regulators
+          \item ML researchers
+          \item Engineers (debugging data)
+          \item Rights holders? Regulators?
         \end{itemize}
       \end{block}
       \begin{block}{TRAK on GitHub (Dec.\ 2026)}
@@ -179,30 +183,56 @@
       \end{block}
     \end{column}
   \end{columns}
+  \takeaway{Widely cited, rarely modified.}
 \end{frame}
 
-\begin{frame}{Economic and legal framework}
+\begin{frame}{Funding: who pays, and why?}
+  \small
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{block}{Funding and maintenance}
+      \begin{block}{Five funders}
+        \alert{3 of 5} from the US Department of Defense
+      \end{block}
+      \begin{block}{Not specific to TRAK}
+        They fund the lab's programme on \textbf{reliable} ML
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Our interpretation}
+        Detect \textbf{manipulated} training data
+      \end{block}
+      \begin{block}{Maintenance}
+        Last release: Jan.\ 2024\\ 170/203 commits by one author
+      \end{block}
+    \end{column}
+  \end{columns}
+  \takeaway{Grant-funded software stalls when its authors move on.}
+\end{frame}
+
+\begin{frame}{Licenses and their consequences}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Three artifacts, three statuses}
+        \small
         \begin{itemize}
-          \item 5 funders, \alert{3 from the US Department of Defense}
-          \item They fund the lab, not TRAK specifically
-          \item Last release: January 2024
-          \item 170 of 203 commits by one author
+          \item Code: \alert{MIT}, permissive
+          \item Paper: read and cite only
+          \item Evaluation data: \alert{no license}
         \end{itemize}
       \end{block}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{block}{Licenses}
+      \begin{block}{Consequences}
+        \small
         \begin{itemize}
-          \item Code: \alert{MIT}, permissive
-          \item Paper: can be read and cited, not republished
-          \item Evaluation data on Dropbox: \alert{no license}
+          \item Developers: easy to fork, rarely done
+          \item Companies: closed reuse allowed
+          \item Authors: adoption, but no citation required
         \end{itemize}
       \end{block}
     \end{column}
   \end{columns}
+  \takeaway{Open code, unlicensed data: results are hard to check.}
 \end{frame}
 
 % =====================================================================

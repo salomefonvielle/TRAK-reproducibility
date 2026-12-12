@@ -1,6 +1,8 @@
 \chapter{Presentation of the project}
 \label{chap:project}
 
+This chapter draws on the course slides on software licenses and economic models \cite{colom_fs}, and on intellectual property \cite{colom_legal}.
+
 \section{The TRAK project}
 
 TRAK (\textit{Tracing with the Randomly-projected After Kernel}) is a method that quantifies the influence of each training example on a given model output \cite{page_trak}.
@@ -95,7 +97,7 @@ scores = traker.finalize_scores(exp_name='quickstart')
 \subsection{Funding and maintenance}
 \label{sec:economic}
 
-The development of TRAK is funded by research grants, so the team does not need to sell it as a paid service. The development of TRAK is motivated by the long term benefit of academic research in general and by the career opportunities offered by publishing when it comes to the researchers' interest.
+The development of TRAK is funded by research grants, so the team does not need to sell it as a paid service.
 
 The acknowledgements of the paper list five funders: the National Science Foundation (grants CNS-1815221 and DMS-2134108), the philanthropic foundation Open Philanthropy, DARPA, the research agency of the US Department of Defense (contract HR001120C0015), and the US Air Force Research Laboratory together with the US Air Force Artificial Intelligence Accelerator (cooperative agreement FA8750-19-2-1000) \cite{original_paper}. Three of them belong to the US Department of Defense.
 
@@ -135,10 +137,10 @@ SOFTWARE.
 \end{mdframed}
 
 \paragraph{A permissive free and open-source license}
-The MIT License is one of the most popular open-source licenses: according to a 2020 study by WhiteSource Software, it was used in 27\,\% of four million open-source packages \cite{pagee_mit_license_wiki}. It is a \textbf{permissive} license: it imposes only a few obligations on how the software can be used and redistributed, and in particular no copyleft. It can therefore be easily reused and is compatible with most other licenses. It belongs to the family of \textbf{free and open-source software (FOSS) licenses}:
+The MIT License is one of the most popular open-source licenses: according to a 2020 study by WhiteSource Software, it was used in 27\,\% of four million open-source packages \cite{pagee_mit_license_wiki}. It is a \textbf{permissive} license: it imposes only a few obligations on how the software can be used and redistributed, and in particular no copyleft. It can therefore be easily reused and is compatible with most other licenses. It belongs to the family of \textbf{free and open-source software (FOSS) licenses} \cite{colom_fs}:
 \begin{itemize}
-    \item it is open-source: ``Open source software is code that is designed to be publicly accessible—anyone can see, modify, and distribute the code as they see fit'' \cite{red_hat};
-    \item it is free: ``Free software is software that gives you the user the freedom to share, study and modify it. We call this free software because the user is free'' \cite{fsf}.
+    \item it is open source: the code is ``designed to be publicly accessible'' and anyone can see, modify and distribute it \cite{red_hat};
+    \item it is free software: it grants the four freedoms defined by the Free Software Foundation, to use the program for any purpose, to study and change it, to redistribute copies, and to release modified versions \cite{fsf}.
 \end{itemize}
 
 \paragraph{What the license allows and requires}
@@ -157,7 +159,7 @@ This situation is common in academic research: code, papers and data are distinc
 \label{sec:further}
 The license and the funding of TRAK shape its possible developments differently depending on the point of view.
 
-\paragraph{For developers.} The MIT License makes it easy to fork the repository and experiment with new ideas. In practice, this possibility is little used: on 21/10/2026, the GitHub repository had 38 forks, but a fork is only a copy, not a contribution; external contributors have made only one commit each, and the code is essentially developed by the original authors \cite{page_git}.
+\paragraph{For developers.} The MIT License makes it easy to fork the repository and experiment with new ideas. In practice, this possibility is little used: in December 2026, the GitHub repository had 38 forks, but a fork is only a copy, not a contribution; external contributors have made only one commit each, and the code is essentially developed by the original authors \cite{page_git}.
 
 \paragraph{For users.} Since the license has no copyleft, companies can embed TRAK in closed-source software and sell it, without sharing their modifications or paying royalties. Unlike the Apache 2.0 License, however, the MIT License contains no explicit clause on patents. Users who simply want to use the software benefit from free and documented code, although it is no longer actively maintained (Section~\ref{sec:economic}).
 

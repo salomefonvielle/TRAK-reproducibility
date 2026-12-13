@@ -1,4 +1,4 @@
-# Reproducing TRAK on CIFAR-10
+# TRAK: a reproducibility study
 
 Student project for the course *Fundamentals of reproducible research and free software*, taught by Miguel Colom (Centre Borelli, ENS Paris-Saclay), in the MVA master (2026-2027).
 Authors: Rémi Moysan, Jeanne Treyer, Salomé Fonvielle.
@@ -11,29 +11,48 @@ We study the reproducibility of [TRAK](https://github.com/MadryLab/trak), a data
 
 | Path | Description |
 |---|---|
-| `notebook/TRAK_reproducibility_experiment.ipynb` | Our run of the authors' CIFAR-10 quickstart notebook, with outputs. Section 0 (installation) and all comments are ours; the rest is the authors' code, unchanged. |
-| `patches/fast_jl_arch_7.5.patch` | The one-line change we applied to `fast_jl/setup.py` so that it builds with CUDA 13. |
-| `environment.md` | The exact environment used for our run. |
+| `notebook/TRAK_reproducibility_experiment.ipynb` | Our experiments, with their outputs (see below). |
+| `requirements.txt` | Exact list of the packages installed during our run. |
+| `environment.md` | Hardware and main versions of our run. |
+| `patches/fast_jl_arch_7.5.patch` | The one-line change to `fast_jl/setup.py` needed to build it with CUDA 13. |
 | `report/` | LaTeX sources of our report. |
+| `presentation/` | LaTeX (Beamer) sources of our presentation. |
 
-## How to rerun the experiment
+## The notebook
 
-1. Open the notebook in [Google Colab](https://colab.research.google.com/drive/1koIoSs9hyIWqVHzmL8bm13kDCPJLiHgz?usp=sharing) (or upload it), and select a GPU runtime.
-2. Run all cells. Section 0 installs TRAK and fixes its GPU module:
-   - the documented command `pip install traker[fast]` fails on a current environment;
-   - `fast_jl` is built with `--no-build-isolation` (it needs PyTorch at build time but does not declare it);
-   - the hard-coded GPU architecture 7.0, no longer supported by CUDA 13, is replaced by 7.5 (see `patches/`). Adapt this value to your GPU.
-3. The notebook downloads CIFAR-10 from its original server, and the authors' reference results (for the LDS) from Dropbox. Neither is redistributed here.
+| Part | Content |
+|---|---|
+| 0 | Installation of TRAK: the documented command fails on a current environment; our fixes. |
+| 1 | The authors' CIFAR-10 quickstart, code unchanged. |
+| 2 | Reading the scores: LDS image by image, the frog example. |
+| 3 | Paper versus code: effect of the differences between Algorithm 1 and the library, and uncertainty of these measurements. |
+| 4 | Repeatability with a fixed seed. |
+| 5 | LDS of the scores precomputed by the authors with 1, 10 and 100 models. |
+| 6 | Summary of the results. |
 
-Note that no random seed is set in the authors' notebook: results may vary slightly between runs.
+## How to rerun it
 
-## Results (run of November 18, 2026)
+Open the notebook in Google Colab directly from GitHub:
+<https://colab.research.google.com/github/salomefonvielle/TRAK-reproducibility/blob/main/notebook/TRAK_reproducibility_experiment.ipynb>
 
-- Test accuracy of the ResNet-9: **91.8%**
-- Linear Datamodeling Score (LDS): **0.090** (average p-value 0.003), with a single training run and 5 checkpoints
+The parts do not all run in the same session:
+
+| Parts | Session | Hardware | Time |
+|---|---|---|---|
+| 0, 1, 2, 3 | one session, in this order | T4 GPU | about 1 hour |
+| 0, 4 | a fresh session | T4 GPU | about 50 minutes |
+| 5 | any session | CPU | a few minutes |
+
+Versions are pinned (`traker==0.3.2`, `fast_jl==0.1.3`, TRAK repository at commit `35f8446`). The GPU architecture in the patch (7.5, for a T4) must be adapted to other GPUs. The notebook downloads CIFAR-10 from its original server and the authors' reference files from Dropbox; neither is redistributed here, since the authors' files come with no license.
+
+The authors' notebook sets no random seed, so parts 1 to 3 give slightly different results from one run to another; part 4 shows that the pipeline is repeatable bit for bit once the seed is fixed.
 
 ## Licenses
 
 - Our code and notebook: MIT License (see `LICENSE`).
-- Our report: [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
-- TRAK itself is released by its authors under the MIT License (Copyright (c) 2023 Madry Lab). The patch in `patches/` modifies one line of their code and remains under their license.
+- Our report and presentation: [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+- TRAK is released by its authors under the MIT License (Copyright (c) 2023 Madry Lab). The patch in `patches/` modifies one line of their code and remains under their license.
+
+## How to cite
+
+See `CITATION.cff`, or the "Cite this repository" button on GitHub.

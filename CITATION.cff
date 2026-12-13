@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "TRAK: a reproducibility study of a data attribution method"
+type: software
+authors:
+  - family-names: Moysan
+    given-names: Rémi
+  - family-names: Treyer
+    given-names: Jeanne
+  - family-names: Fonvielle
+    given-names: Salomé
+repository-code: "https://github.com/salomefonvielle/TRAK-reproducibility"
+license: MIT
+date-released: 2026-12-13
+keywords:
+  - reproducibility
+  - data attribution
+  - TRAK
+references:
+  - type: article
+    title: "TRAK: Attributing Model Behavior at Scale"
+    authors:
+      - family-names: Park
+        given-names: Sung Min
+      - family-names: Georgiev
+        given-names: Kristian
+      - family-names: Ilyas
+        given-names: Andrew
+      - family-names: Leclerc
+        given-names: Guillaume
+      - family-names: Madry
+        given-names: Aleksander
+    year: 2023
+    conference:
+      name: "International Conference on Machine Learning (ICML)"
+    url: "https://arxiv.org/abs/2303.14186"

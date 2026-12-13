@@ -311,7 +311,7 @@
         \includegraphics[height=3.75cm]{images/main_figure_ours.png}
         \par
         \raggedright\tiny
-        $\star$ TRAK in the paper. Red: our run (5 checkpoints, $k = 4{,}096$). Figure: TRAK repository, MIT License.
+        $\star$ TRAK in the paper. Red: our first run (5 checkpoints, $k = 4{,}096$); 0.097 in our second run. Figure: TRAK repository, MIT License.
       \end{block}
     \end{column}
   \end{columns}
@@ -320,14 +320,14 @@
 
 \begin{frame}{Is the frog unusual?}
   \small
-  For the same test frog, the documentation and our run find different top 5 training images.
+  For the same test frog, the documentation and our runs find different top 5 training images.
   \par\vspace{0mm}
   \begin{columns}[c]
     \begin{column}{0.56\textwidth}
       \scriptsize\textbf{Documentation} (test frog, then its top 5)\par\vspace{0.5mm}
       \includegraphics[width=\linewidth]{images/frog_docs.png}
       \par\vspace{2mm}
-      \textbf{Our run}\par\vspace{0.5mm}
+      \textbf{Our first run} (our second run finds 3 frogs)\par\vspace{0.5mm}
       \includegraphics[width=\linewidth]{images/frog_ours.png}
     \end{column}
     \begin{column}{0.42\textwidth}
@@ -335,10 +335,32 @@
       \includegraphics[width=\linewidth]{images/frog_hist.png}
       \par
       \raggedright\scriptsize
-      Over the 1,000 test frogs of our run: 31.5\% have no frog in their top 5 (59\% for a random draw), 2\% have five.
+      Over the 1,000 test frogs (first run): 31.5\% have no frog in their top 5 (20.8\% in the second run; 59\% for a random draw), about 2\% have five.
     \end{column}
   \end{columns}
   \takeaway{``No frog'' is common with these settings; five frogs is rare.}
+\end{frame}
+
+\begin{frame}{Reproducing the paper's evaluation}
+  \small
+  The authors published scores computed with many independent models (200 test images). We recomputed their LDS.
+  \par\vspace{3mm}
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    Method (models) & \textbf{Our LDS} (95\% CI) & Authors \\
+    \midrule
+    TRAK (1) & \textcolor{bad}{wrong file} & 0.058 \\
+    TRAK (10) & \textcolor{bad}{wrong file} & 0.161 \\
+    TRAK (100) & \textbf{0.368} [0.358, 0.379] & 0.362 \\
+    Influence functions (10) & \textbf{0.022} [0.018, 0.027] & 0.021 \\
+    Datamodels (50,000) & \textbf{0.483} [0.472, 0.494] & 0.482 \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{3mm}
+  \raggedright\scriptsize
+  ``Wrong file'': $200 \times 2{,}000$ scores instead of $50{,}000 \times 200$. Our tutorial runs (0.090, 0.097) lie between 1 and 10 models.
+  \takeaway{The evaluation is reproducible from the authors' files, but 2 of the 5 files are wrong.}
 \end{frame}
 
 \begin{frame}{Pseudocode versus implementation}
@@ -377,39 +399,32 @@
 
 \begin{frame}{Do these gaps matter?}
   \small
-  LDS measured in our run of the authors' tutorial (5 checkpoints of one training run).
+  Gain in LDS from following the paper instead of the code, in our two runs without a seed.
   \par\vspace{2mm}
   \centering
-  \begin{tikzpicture}[x=45cm, y=0.6cm, font=\footnotesize]
-    % group 1: gaps between code and paper
-    \node[anchor=west, font=\footnotesize\bfseries, text=bad] at (-0.16,6.1) {Gaps between the code and the paper};
-    \foreach \y/\lab/\v/\col in {
-        5/{Library, as provided}/0.090/structure.fg,
-        4/{+ soft-threshold (step missing from the code)}/0.092/bad,
-        3/{Plain average (as in the paper)}/0.101/bad} {
-      \node[anchor=east, align=right] at (-0.004,\y) {\lab};
-      \fill[\col] (0,\y-0.3) rectangle (\v,\y+0.3);
-      \node[anchor=west] at (\v+0.002,\y) {\textbf{\v}};
+  \begin{tikzpicture}[x=115cm, y=0.48cm, font=\footnotesize]
+    % run-to-run variation of the LDS
+    \fill[gray!20] (0,-0.2) rectangle (0.007,6.0);
+    \draw (0,-0.2) -- (0,6.0);
+    \node[anchor=north, font=\tiny, text=gray, align=center] at (0.0035,-0.25) {variation of the LDS\\between runs};
+    \node[anchor=west, font=\footnotesize\bfseries, text=bad] at (-0.05,6.4) {Gaps between the code and the paper};
+    \foreach \y/\lab/\va/\vb in {
+        5.3/{Plain average instead of rescaling}/0.011/0.011,
+        3.6/{Soft-thresholding (missing step)}/0.002/0.009} {
+      \node[anchor=east, align=right] at (-0.002,\y) {\lab};
+      \fill[bad!45] (0,\y+0.05) rectangle (\va,\y+0.55); \node[anchor=west, font=\scriptsize] at (\va+0.001,\y+0.3) {+\va};
+      \fill[bad] (0,\y-0.55) rectangle (\vb,\y-0.05); \node[anchor=west, font=\scriptsize] at (\vb+0.001,\y-0.3) {+\vb};
     }
-    \draw[gray!60] (-0.16,2.2) -- (0.125,2.2);
-    % group 2: setting left unspecified by the paper
-    \node[anchor=west, font=\footnotesize\bfseries, text=warn] at (-0.16,1.6) {A setting the paper does not give: the number of models};
-    \foreach \y/\lab/\v/\col in {
-        0.6/{1 checkpoint}/0.044/warn,
-        -0.4/{5 checkpoints}/0.090/warn} {
-      \node[anchor=east, align=right] at (-0.004,\y) {\lab};
-      \fill[\col] (0,\y-0.3) rectangle (\v,\y+0.3);
-      \node[anchor=west] at (\v+0.002,\y) {\textbf{\v}};
-    }
-    \draw[dashed, gray] (0.090,2.5) -- (0.090,5.5);
-    \draw[dashed, gray] (0.090,-0.9) -- (0.090,1.1);
-    \draw (0,2.5) -- (0,5.5);
-    \draw (0,-0.9) -- (0,1.1);
+    \draw[gray!60] (-0.05,2.3) -- (0.06,2.3);
+    \node[anchor=west, font=\footnotesize\bfseries, text=warn] at (-0.05,1.7) {A setting the paper does not give};
+    \node[anchor=east] at (-0.002,0.6) {1 $\to$ 5 checkpoints};
+    \fill[warn!45] (0,0.65) rectangle (0.046,1.15); \node[anchor=west, font=\scriptsize] at (0.047,0.9) {+0.046};
+    \fill[warn] (0,0.05) rectangle (0.051,0.55); \node[anchor=west, font=\scriptsize] at (0.052,0.3) {+0.051};
   \end{tikzpicture}
   \par\vspace{1mm}
   \raggedright\scriptsize
-  For comparison, the paper reaches an LDS of about 0.5 with its most expensive settings.
-  \takeaway{Hidden rescaling $>$ missing step; the unspecified setting matters most.}
+  Light: first run; dark: second run. LDS of the library: 0.090 and 0.097 (0.091 with a seed). Confidence intervals over the test images: about $\pm 0.001$.
+  \takeaway{Rescaling: stable. Missing step: depends on the run. Number of models: largest.}
 \end{frame}
 
 % =====================================================================

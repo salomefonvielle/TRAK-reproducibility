@@ -12,7 +12,7 @@ We study the reproducibility of [TRAK](https://github.com/MadryLab/trak), a data
 | Path | Description |
 |---|---|
 | `notebook/TRAK_reproducibility_experiment.ipynb` | Our experiments, with their outputs (see below). |
-| `requirements.txt` | Exact list of the packages installed during our run. |
+| `requirements.txt` | Versions of the main packages of our run (partial list, see its header). |
 | `environment.md` | Hardware and main versions of our run. |
 | `patches/fast_jl_arch_7.5.patch` | The one-line change to `fast_jl/setup.py` needed to build it with CUDA 13. |
 | `report/` | LaTeX sources of our report. |

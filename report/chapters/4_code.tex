@@ -7,23 +7,24 @@ This chapter draws on the course slides on evaluating reproducible research, for
 \section{The software as a research artifact}
 \label{sec:criteria}
 
-The artifacts provided by the authors are listed in Section~\ref{sec:artifacts}. We first review the main one, the code: what it depends on, how it is tested, how it is written, and how its versions are identified. Table~\ref{tab:criteria} summarises the findings.
-
-\subsection{Dependencies}
-TRAK mainly relies on PyTorch, a widely used and actively maintained library. The authors also wrote their own GPU module, \texttt{fast\_jl}, installed with \texttt{pip install traker[fast]}, because projecting the gradients with standard PyTorch operations requires storing a very large random matrix and is slow (Appendix~B of the paper). This module is the part that failed in our experiment, because tools have evolved since 2023: recent versions of pip compile packages in isolation, and CUDA 13 no longer supports the GPU generation targeted by the authors (Section~\ref{sec:experiment}).
-
-\subsection{Tests}
-The repository contains a folder of tests, run with \texttt{pytest}. Most of them check that functions keep the same behaviour after a change of the code; for instance, \texttt{test\_jl} checks the statistical properties of the random projection. A marker separates the tests that need a GPU from the others. Two tests go further: they download models trained by the authors, run the whole method on CIFAR-2 and CIFAR-10, and compute the LDS. However, they only check that the LDS exceeds a low threshold (0.05 for CIFAR-10), whereas the paper reports values up to about 0.5 (Figure~\ref{fig:scatterplot_trak}). They therefore act as a failure detector: failing them reveals that the code is broken, but passing them only shows that the method does better than chance, not that the paper's results are obtained (Section~\ref{sec:3_labels}).
+The artifacts provided by the authors are listed in Section~\ref{sec:artifacts}. We first review the main one, the code: how it is written, what it depends on, how it is tested, and how its versions are identified. Table~\ref{tab:criteria} summarises the findings.
 
 \subsection{Code quality}
-The library is compact, about 3,000 lines of Python in eight modules, and carefully written. Public functions are documented with docstrings, from which the online documentation is generated automatically, so that it stays in sync with the code \cite{page_read_the_docs}. Comments often explain why the code does something, not how: for instance, the inverse of a matrix is rescaled ``to avoid numerical issues when going to float16''. A continuous integration workflow runs a style check and the tests that do not need a GPU for each proposed change, and a contribution guide explains how to add an extension \cite{page_git}.
+The library is compact, about 3,000 lines of Python in eight modules, and carefully written. Public functions are documented with docstrings, from which the online documentation is generated automatically, so that it stays in sync with the code \cite{page_read_the_docs}. Comments often explain why the code does something, not how: for instance, the inverse of a matrix is rescaled ``to avoid numerical issues when going to float16''. A contribution guide explains how to add an extension \cite{page_git}. Two weaknesses, however, concern its environment rather than the code itself: its dependencies and its tests.
 
-Two choices, however, harm reproducibility:
-\begin{itemize}
-    \item \textbf{Dependencies are not pinned}: the installation file only requires \texttt{torch>=2.0.0}, \texttt{numpy} and \texttt{tqdm}, without upper bounds or environment file, so each installation uses the versions of the moment.
-    \item \textbf{Continuous integration only tests Python 3.8 to 3.10}, whereas current environments such as Google Colab use Python 3.13.
-\end{itemize}
-Both partly explain why the installation failed in our experiment.
+\subsection{Dependencies}
+TRAK mainly relies on PyTorch, a widely used and actively maintained library. It also includes a small module written by the authors, \texttt{fast\_jl}, which runs on the GPU and speeds up the compression of the gradients (Appendix~B of the paper). Unlike the rest of the library, this module must be compiled when it is installed, and this is the step that failed in our experiment: the tools used to compile it have changed since 2023, and no longer accept the settings chosen by the authors (Section~\ref{sec:experiment}).
+
+The versions of these dependencies are not pinned: the installation file only requires \texttt{torch>=2.0.0}, \texttt{numpy} and \texttt{tqdm}, without upper bounds or environment file. Each installation thus uses the versions of the moment, which are not those the authors worked with.
+
+\subsection{Tests}
+The repository contains automatic tests, run with \texttt{pytest}. They are of two kinds.
+
+Most are unit tests: each one checks that a function still behaves as expected after a change of the code. For instance, \texttt{test\_jl} checks the statistical properties of the random projection. The tests that need a GPU are marked as such, so that they can be skipped on a computer without one.
+
+Two tests run the whole method: they download models trained by the authors, compute TRAK scores on CIFAR-2 and CIFAR-10, and evaluate them with the LDS. However, they only check that the LDS exceeds a low threshold (0.05 for CIFAR-10), whereas the paper reports values up to about 0.5 (Figure~\ref{fig:scatterplot_trak}). They therefore act as a failure detector: failing them reveals that the code is broken, but passing them only shows that the method does better than chance, not that the paper's results are obtained (Section~\ref{sec:3_labels}).
+
+A continuous integration workflow runs the tests that do not need a GPU automatically, for each proposed change of the code. It only uses old versions of Python, however (3.8 to 3.10, all of which are no longer maintained \cite{python_versions}). Yet current environments, such as Google Colab, use Python 3.13, and nobody checks that TRAK still works with it.
 
 \subsection{Versions and identifiers}
 Ten versions of TRAK have been released, from version 0.1.0 (March 19, 2023) to version 0.3.2 (January 17, 2024) \cite{page_git}. Semantic versioning (\texttt{MAJOR.MINOR.PATCH}) is rather well respected: bug fixes and deeper changes, such as the move to PyTorch 2, are distinguished.
@@ -37,45 +38,46 @@ Apart from this indirect copy, TRAK relies on GitHub to keep its history. This i
 \begin{table}[H]
 \centering
 \small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.6cm}@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.4cm}@{}}
 \toprule
-\textbf{Question} & \textbf{Answer for TRAK} & \textbf{Verdict} \\
+\textbf{Section} & \textbf{Question} & \textbf{Answer for TRAK} & \textbf{Verdict} \\
 \midrule
-Does it install as documented? & No: the CUDA module no longer compiles with current tools & Problem \\
+Code quality & Is the code readable and documented? & Yes: compact code, docstrings, comments that explain why & \cellcolor{effnone}Good \\
+\midrule
+Dependencies & Does it install as documented? & No: the GPU module \texttt{fast\_jl} no longer compiles with current tools & \cellcolor{effmajor}Problem \\
 \addlinespace
-Is the environment fixed? & No: dependencies are not pinned, and only old Python versions are tested & Problem \\
+ & Are the versions of the dependencies fixed? & No: each installation uses the versions of the moment & \cellcolor{effmajor}Problem \\
+\midrule
+Tests & Do the tests check the paper's results? & No: the tests of the whole method only check that the LDS exceeds 0.05, far below the paper's values & \cellcolor{effsmall}Partial \\
 \addlinespace
-Is the code readable and documented? & Yes: docstrings, comments explaining why, continuous integration & Good \\
-\addlinespace
-Do the tests check the paper's results? & No: they only check that the LDS exceeds 0.05, far below the paper's values & Partial \\
-\addlinespace
-Can a precise version be cited? & No DOI for the code, but an indirect Software Heritage identifier & Partial \\
-\addlinespace
-Are the files needed to check the results available? & Only for CIFAR-10, on Dropbox, without license & Partial \\
+ & Do the tests cover current environments? & No: only Python 3.8 to 3.10, which are no longer maintained & \cellcolor{effmajor}Problem \\
+\midrule
+Versions & Can a precise version be cited? & No DOI for the code, but an indirect Software Heritage identifier & \cellcolor{effsmall}Partial \\
 \bottomrule
 \end{tabularx}
-\caption{Summary of the review of TRAK as a piece of software.}
+\caption{Summary of the review of TRAK as a piece of software, in the order of Section~\ref{sec:criteria}. Shading: \colorbox{effnone}{good}, \colorbox{effsmall}{partial}, \colorbox{effmajor}{problem}.}
 \label{tab:criteria}
 \end{table}
 
 % ------------------------------------------------------------------
-\section{Running the authors' tutorial}
+\section{Our experiments: running the authors' tutorial}
 \label{sec:experiment}
 
-\paragraph{Choice of the experiment.} Ideally, we would have rerun an experiment of the paper, but the repository contains no script that another team can run for this purpose: the only notebook announced in the paper for this, on CIFAR-2, was removed from the repository (Section~\ref{sec:3_labels}). We therefore ran the CIFAR-10 quickstart notebook provided by the authors \cite{trak_quickstart}, the only script that runs the whole pipeline, from training a model to evaluating the scores.
+The repository contains no script to rerun the experiments of the paper: the only notebook announced for this purpose, on CIFAR-2, was removed (Section~\ref{sec:3_labels}). We therefore started from the CIFAR-10 tutorial provided by the authors (the ``quickstart'' notebook) \cite{trak_quickstart}, the only script that runs the whole method, from training a model to evaluating its scores.
 
-\paragraph{Environment.} We used Google Colab on December 12, 2026, with a Tesla T4 GPU (15 GB), CUDA 13.0, Python 3.13 and PyTorch 2.14.1. The authors used more powerful A100 GPUs, so our running times are not comparable to theirs. Our notebook, with its outputs, is available at \url{https://github.com/salomefonvielle/TRAK-reproducibility}.
-
-\subsection{Installation and protocol}
-
-\paragraph{Installation.} The installation command given in the documentation \cite{faq}, \texttt{pip install traker[fast]}, installs TRAK together with \texttt{fast\_jl}, its module for fast computations on GPU. It failed for two reasons:
+From this tutorial, we ran four experiments, each presented where it is used:
 \begin{itemize}
-    \item \texttt{fast\_jl} needs PyTorch to be compiled but does not declare it, so recent versions of pip, which compile packages in isolation, cannot find it. We added the option \texttt{--no-build-isolation}.
-    \item Its configuration file targets a GPU generation (7.0) that CUDA 13 no longer supports. We replaced it with the generation of our T4 (7.5).
+    \item running the tutorial as it is, to obtain TRAK scores and their LDS (Sections~\ref{sec:install} and~\ref{sec:results});
+    \item a closer reading of these scores, image by image and for the frog example of the documentation (Section~\ref{sec:more_exp});
+    \item a measure of the effect of the differences between the paper and the code (Section~\ref{sec:gap_effects});
+    \item a test of repeatability, by running the tutorial twice with a fixed random seed (Section~\ref{sec:3_labels}).
 \end{itemize}
-These two changes only affect the compilation, not the computations of TRAK, and are the only modifications we made to the authors' code. They show that, less than three years after its last release, TRAK can no longer be installed as documented, a direct consequence of the lack of maintenance noted in Section~\ref{sec:economic}. TRAK itself can run without \texttt{fast\_jl}, more slowly, but the documented command installs both at once, so its failure blocks the whole installation.
+All of them are in a single notebook, available with its outputs in our repository \cite{our_repo}. They were run on Google Colab on December 12, 2026, with a Tesla T4 GPU (15 GB), CUDA 13.0, Python 3.13 and PyTorch 2.14.1. The authors used more powerful A100 GPUs, so running times are not comparable.
 
-\paragraph{Protocol.} The notebook trains a ResNet-9 on CIFAR-10, computes TRAK scores for the 10,000 test images, and evaluates them with the LDS, using reference results provided by the authors (the margins of models retrained on random halves of the training data). It is a lightweight tutorial rather than the paper's setting (Table~\ref{tab:protocol}); moreover, the documentation states that it trains three models, whereas the code trains only one.
+\subsection{Protocol and installation}
+\label{sec:install}
+
+\paragraph{Protocol.} The tutorial trains a ResNet-9 on CIFAR-10, computes the TRAK scores of the 10,000 test images, and evaluates them with the LDS, using reference results provided by the authors (the margins of models retrained on random halves of the training data). Instead of $M$ models trained on random parts of the data, as in Algorithm~1, the tutorial trains a single model on all the data and uses 5 checkpoints of this training run, saved at different epochs, as its $M = 5$ models, an option also discussed in the paper (Appendix~E.3). It is a lightweight version of the experiments of the paper (Table~\ref{tab:protocol}). The documentation also states that the tutorial trains three models, whereas the code trains only one.
 
 \begin{table}[H]
 \centering
@@ -93,7 +95,28 @@ Soft-thresholding & yes (Appendix~A.2) & no \\
 \label{tab:protocol}
 \end{table}
 
+\paragraph{Installation.} The command given in the documentation \cite{faq}, \texttt{pip install traker[fast]}, installs TRAK together with its GPU module \texttt{fast\_jl}, which must be compiled during the installation. This compilation fails for two reasons, which we fixed with one change each (Table~\ref{tab:install}). Part~0 of our notebook was added for this purpose: it documents these failures and their fixes step by step, from the official command and its error to the corrected compilation.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Problem} & \textbf{Fix} \\
+\midrule
+\texttt{fast\_jl} needs PyTorch to be compiled, but does not declare it: recent versions of pip compile each package in an isolated environment, where PyTorch is missing & Option \texttt{-{}-no-build-isolation}, to compile in the environment where PyTorch is installed \\
+\addlinespace
+The module targets a GPU generation (7.0) that CUDA 13 no longer supports & Generation 7.5, that of our T4 \\
+\bottomrule
+\end{tabularx}
+\caption{Why the documented installation fails, and how we fixed it.}
+\label{tab:install}
+\end{table}
+
+These two changes only affect the compilation, not the computations, and are our only modifications of the authors' code. TRAK can run without \texttt{fast\_jl}, more slowly, but the documented command installs both at once, so that the failure of the module blocks the whole installation. Less than three years after its last release, TRAK can thus no longer be installed as its documentation says, a direct consequence of the lack of maintenance noted in Section~\ref{sec:economic}.
+
 \subsection{Results}
+\label{sec:results}
 
 The trained model reaches a test accuracy of 91.7\%. TRAK scores were computed for all 10,000 test images, and we obtain an LDS of 0.090. The documentation also shows, for three test images, the five most influential training images obtained by the authors, which we can compare to ours. For the airplane and the deer, our results are similar to theirs: the most influential images mostly belong to the same class and look alike. For the frog, however, the authors obtain five frogs, whereas none of our five images is a frog; Section~\ref{sec:more_exp} examines whether this is unusual.
 
@@ -101,93 +124,80 @@ The trained model reaches a test accuracy of 91.7\%. TRAK scores were computed f
 
 \subsection{Reading the scores}
 \label{sec:more_exp}
-We analysed the scores of our run further, without retraining any model. The code of these analyses is in the second part of our notebook.
+We analysed the scores of our run further, without retraining any model (second part of our notebook).
 
-\paragraph{LDS image by image.} The LDS of 0.090 is an average over 10,000 test images. The correlation is positive for 99.9\% of them, so TRAK's predictions almost always go in the right direction, but weakly. The LDS varies with the class, from 0.057 for automobiles to 0.131 for dogs; frogs are among the lowest, at 0.067.
+\paragraph{Image by image.} The LDS of 0.090 is the average of 10,000 correlations, one per test image. This correlation is positive for 99.9\% of the test images: TRAK's predictions almost always go in the right direction, but weakly. It also varies with the class, from 0.057 on average for automobiles to 0.131 for dogs.
 
-\paragraph{The frog example.} If the five most influential training images were drawn at random, the probability of drawing no frog would be 59\%, since frogs make up 10\% of the training set. In our run, 31.5\% of the test frogs have no frog among their five most influential images, and only about 2\% have five frogs, as in the example of the documentation. Our result for this image is therefore not unusual with these settings: it concerns about one test frog in three. Frogs are also one of the classes for which TRAK finds the fewest images of the same class, about 1.3 out of 5 on average, compared with about 4.8 for dogs. The example of the documentation thus corresponds to a favourable case, rare with these settings.
-
-We thus ran TRAK's pipeline end to end, with results consistent with the paper for a lightweight setting, but without reproducing its best results.
+\paragraph{The frog example.} Frogs are among the classes that TRAK explains least well: their average correlation is 0.067, and only 1.3 of their five most influential training images are frogs on average, compared with 4.8 for dogs. If these five images were drawn at random, the probability of drawing no frog would be 59\%, since frogs make up 10\% of the training set. In our run, 31.5\% of the test frogs have no frog among their five most influential images, and about 2\% have five. Finding no frog for the test frog of the documentation is therefore common with these settings, whereas the five frogs shown by the authors are a rare case. Section~\ref{sec:3_labels} shows, moreover, that the five most influential images of this frog change from one run to another.
 
 \section{Pseudocode versus implementation}
 \label{sec:pseudocode}
 
 \subsection{The algorithm in detail}
 \label{sec:method}
-The paper summarises TRAK in Algorithm~1 (Section~3.4, p.~11). It can be read in three stages: a loop over several models, the combination of the results, and a final clean-up.
+The paper summarises TRAK in Algorithm~1 (Section~3.4, p.~11). It can be read in three stages: computations made in each of $M$ models, their combination into a score, and a final clean-up.
 
-\begin{enumerate}
-    \item \textbf{For each model} $m = 1, \dots, M$ (lines 4 to 14):
-    \begin{itemize}
-        \item \textbf{Train the model} on a random part of $S$ (lines 5-6). Training several models smooths out the randomness of training. In addition, training them on different parts of $S$ makes it possible to measure the effect of $z_i$ while varying the other examples present, and thus to better handle duplicates (Section~3.2, step~4, of the paper, and Section~\ref{sec:general}). These draws are made once and for all, at the start, independently of the examples one will later want to explain.
-        \item \textbf{Compute the gradients} (line 10). For each training example $z_i$, the gradient of the margin with respect to the model's parameters is computed. It is computed in each model for all examples of $S$, including those that were not part of its training. This is an empirical choice: the formula of TRAK estimates the effect of removing an example from a model trained with it, and thus in theory only applies to examples seen by the model, but the paper notes that results are slightly better this way (Appendix~C.3).
-        \item \textbf{Compress the gradients} (lines 7 and 10). A gradient has as many values as the model has parameters, i.e.\ millions. It is multiplied by a random matrix to reduce it to $k$ values, a few thousand. This projection approximately preserves inner products between gradients, which is enough to compare them.
-        \item \textbf{Compute the weights} (lines 8 and 11): $1 - p_i$. Multiplied by the gradient of the margin, it gives the gradient of the loss of $z_i$, the one that moves the model during training. An example that is already well classified ($p_i$ close to 1) thus has a loss whose gradient is almost zero: it barely pulls the model any more.
-    \end{itemize}
-    \item \textbf{Combine} (line 15). The score of $z_i$ for a test image $z$ is
-    \[ \tau(z, z_i) = \Big[\frac{1}{M}\sum_{m=1}^{M} (1 - p_i^{(m)})\Big] \times \Big[\frac{1}{M}\sum_{m=1}^{M} \phi^{(m)}(z)^\top \big(\Phi^{(m)\top}\Phi^{(m)}\big)^{-1} \phi_i^{(m)}\Big], \]
-    where $\phi$ denotes a compressed gradient and $\Phi$ the matrix stacking those of all training examples, for a given model $m$. Each term has a role:
-    \begin{itemize}
-        \item $\phi(z)^\top \dots \phi_i$ \textbf{compares $z$ and $z_i$}: the score is high if making the model more confident for one also makes it more confident for the other;
-        \item $(\Phi^\top\Phi)^{-1}$ \textbf{accounts for the other examples of the same model}: as in linear regression, it measures the effect of $z_i$ once what the other examples already contribute in the same direction has been removed;
-        \item $(1 - p_i)$ \textbf{turns the gradient of the margin of $z_i$ into the gradient of its loss}: it measures how much $z_i$ still pulls the model at the end of training.
-    \end{itemize}
-    The paper averages the weights and the comparisons separately, then multiplies them, rather than multiplying model by model, mainly for numerical stability (Section~3.2, step~4).
-    \item \textbf{Soft-thresholding} (line 16). Scores whose absolute value is below a threshold $\lambda$ are set to zero, and the others are shrunk towards zero by $\lambda$. The idea is that only a few examples really matter for each prediction, and that small scores are mostly noise (Section~3.2, step~5).
-\end{enumerate}
+\paragraph{1. In each model $m = 1, \dots, M$ (lines 4 to 14).}
+\begin{itemize}
+    \item \textbf{Train the model} on a random part of $S$ (lines 5-6). Training several models smooths out the randomness of training, and training them on different parts of $S$ makes it possible to measure the effect of $z_i$ while varying the other examples present, which better handles duplicates (Section~3.2, step~4, of the paper, and Section~\ref{sec:general}). These parts are drawn once and for all, at the start.
+    \item \textbf{Compute and compress the gradients} (lines 7 and 10). For each training example $z_i$, and for the test example $z$, TRAK computes the gradient of the margin with respect to the parameters of the model: the direction in which the parameters should move to make the model more confident in the correct class. This gradient has as many values as the model has parameters, i.e.\ millions; it is multiplied by a random matrix to reduce it to $k$ values, a few thousand, which approximately preserves the comparisons between gradients. The result is denoted $\phi_i$ for $z_i$ and $\phi(z)$ for $z$. It is computed for all examples of $S$, including those that were not part of the training of this model: in theory, the formula only applies to examples seen by the model, but the paper notes that results are slightly better this way (Appendix~C.3).
+    \item \textbf{Compute the probabilities} (lines 8 and 11): $p_i$, the probability that the model gives to the correct class of $z_i$.
+\end{itemize}
+
+\paragraph{2. Combine into a score (line 15).} In a single model, the score of $z_i$ for $z$ would be
+\[ \phi(z)^\top \big(\Phi^\top\Phi\big)^{-1} \phi_i \times (1 - p_i), \]
+where $\Phi$ is the matrix stacking the compressed gradients of all training examples. The first factor \textbf{compares $z$ and $z_i$}: it is high if moving the model to be more confident for $z_i$ also makes it more confident for $z$, once what the other examples already contribute in the same direction has been removed, as in a linear regression. The second factor, $1 - p_i$, \textbf{weights $z_i$ by how much it still pulls the model}: an example that is already well classified ($p_i$ close to 1) barely changes the model any more. Mathematically, multiplying the gradient of the margin by $1 - p_i$ gives the gradient of the loss, which is what moves the model during training.
+
+With $M$ models, the paper does not average these products model by model: it averages the two factors separately, then multiplies them, mainly for numerical stability (Section~3.2, step~4):
+\[ \tau(z, z_i) = \Big[\frac{1}{M}\sum_{m=1}^{M} (1 - p_i^{(m)})\Big] \times \Big[\frac{1}{M}\sum_{m=1}^{M} \phi^{(m)}(z)^\top \big(\Phi^{(m)\top}\Phi^{(m)}\big)^{-1} \phi_i^{(m)}\Big]. \]
+The weight $1 - p_i$ thus becomes an average over the models: a single weight per training example, which reduces the score of the examples that the models have, on average, already learned well.
+
+\paragraph{3. Soft-thresholding (line 16).} Scores whose absolute value is below a threshold $\lambda$ are set to zero, and the others are shrunk towards zero by $\lambda$. The idea is that only a few examples really matter for each prediction, and that small scores are mostly noise (Section~3.2, step~5).
 
 \subsection{Comparison with the code}
-We compared each line of Algorithm~1 with the code of the library (commit \texttt{35f8446}). Table~\ref{tab:pseudocode} lists the lines where the two differ.
+We compared each line of Algorithm~1 with the code of the TRAK library itself, the Python package \texttt{traker} (commit \texttt{35f8446}), mainly the files \texttt{traker.py} and \texttt{score\_computers.py}. The tutorial and our notebook only call this library. Leaving aside the typos of the pseudocode, already noted in Section~\ref{sec:writing}, Table~\ref{tab:pseudocode} follows the stages of the algorithm and indicates, for each difference, whether it can change the scores.
 
 \begin{table}[H]
 \centering
 \small
-\begin{tabularx}{\linewidth}{@{}p{1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.3cm}@{}}
 \toprule
-\textbf{Line} & \textbf{Algorithm 1 (paper)} & \textbf{Library (code)} \\
+\textbf{Step (lines)} & \textbf{Algorithm 1 (paper)} & \textbf{Library (code)} & \textbf{What the difference changes} \\
 \midrule
-1 & Inputs: $\mathcal{A}$, $S$, $\alpha$, $p$, $k$. The number of models $M$ and the threshold $\lambda$ are used later but not listed & \texttt{TRAKer} takes the model, the task, the size of $S$ and $k$ (\texttt{proj\_dim}); $M$ is the number of checkpoints the user loads; there is no $\lambda$, since soft-thresholding is not implemented \\
+Inputs and output (1--2) & Its list of inputs omits two parameters used later, the number of models $M$ and the threshold $\lambda$. It only computes scores between training images, and does not show how to explain a new image, which is the main use of TRAK & Works in two steps: the training images are processed once, then any new image can be explained later (\texttt{featurize} and \texttt{score}, \texttt{traker.py}, l.~371 and 528) & \cellcolor{effnone}None on the scores, but someone reimplementing TRAK from the paper must work out the second step \\
 \addlinespace
-2 & Output: an $n \times n$ matrix of scores between training examples; test examples do not appear & A matrix of size $n \times$ (number of test examples): test examples are given separately, in the \texttt{score} step \\
+Training (4--6) & Trains $M$ separate models, each on a random part of the training data & Trains no model: the user provides them (\texttt{load\_checkpoint}, \texttt{traker.py}, l.~336). The tutorial provides 5 snapshots of a single model, saved during its training (checkpoints) & \cellcolor{effsmall}Not measured directly. With few snapshots, the LDS is low: 0.044 with one, 0.090 with five \\
 \addlinespace
-4--6 & Train $M$ models, each on a random subset of $S$ & The library does not train models: the user provides checkpoints. The quickstart uses 5 checkpoints of a single run on all of $S$ \\
+Projection (7) & Compresses each gradient by multiplying it by a random matrix whose entries follow a normal distribution & Uses such a matrix on CPU, but on GPU a random matrix with only two possible values, $-1$ or $+1$ (\texttt{traker.py}, l.~240--270) & \cellcolor{effsmall}The same experiment does not give exactly the same scores on CPU and on GPU (expected from the code, not measured) \\
 \addlinespace
-7 & Projection with Gaussian coefficients, a new matrix for each model & Gaussian coefficients on CPU, coefficients $\pm 1$ on GPU (\texttt{traker.py}, l.~240--270). The random seed is fixed for each model, so the same projection is drawn at each run \\
+Projection without \texttt{fast\_jl} (7) & Not mentioned: the paper does not discuss what happens if the GPU module is missing & If \texttt{fast\_jl} cannot be loaded, continues with a slower projection, generated differently, and only reports it in the log (\texttt{traker.py}, l.~253--268) & \cellcolor{effsmall}Much slower; slightly different scores (expected from the code, not measured) \\
 \addlinespace
-10 & Compressed gradient $\phi_i = \mathbf{P}^\top \nabla_\theta f$ & Also divided by the square root of the number of parameters (l.~426), which has no effect on the scores by default \\
+Normalisation (10) & Uses the compressed gradients as they are & Divides all compressed gradients by the same number (\texttt{traker.py}, l.~426 and 573) & \cellcolor{effnone}None: dividing all gradients by the same number does not change the scores \\
 \addlinespace
-11 & Weight $1 - p(z_i; \theta^\star)$; $\theta^\star$ should be $\theta^\star_m$ & Same weight, computed in \texttt{get\_out\_to\_loss\_grad} \\
+Weights (11) & Weights each training image by how far the model is from being certain of its correct class ($1 - p_i$) & Same (\texttt{get\_out\_to\_loss\_grad}, \texttt{modelout\_functions.py}, l.~153) & \cellcolor{effnone}None \\
 \addlinespace
-15 & Plain average over the $M$ models; $1/m$ should be $1/M$ & Each model is first divided by its own factor (\texttt{score\_computers.py}, l.~166), so the average is in fact weighted. An optional regularisation term, \texttt{lambda\_reg}, is set to 0 by default \\
+Average (15) & Averages the results of the $M$ models, each one counting equally & Before averaging, divides the result of each model by a different number, to avoid rounding problems: the last snapshots end up counting much more (\texttt{score\_computers.py}, l.~166) & \cellcolor{effmajor}Changes the scores: with an equal average, the LDS is 0.101 instead of 0.090 \\
 \addlinespace
-16 & Soft-thresholding & Not implemented \\
+Soft-thresholding (16) & Final step: sets the smallest scores to zero, as they are considered noise & Missing: the scores are returned without this step (\texttt{finalize\_scores}, \texttt{traker.py}, l.~580) & \cellcolor{effsmall}Small: the LDS goes from 0.090 to 0.092 at best \\
 \bottomrule
 \end{tabularx}
-\caption{Differences between Algorithm~1 of the paper and the code of the library.}
+\caption{Differences between Algorithm~1 of the paper and the code of the library, step by step. The last column indicates what changes when one uses the code instead of following the paper, as measured in our run when possible (Section~\ref{sec:gap_effects}). Shading: \colorbox{effnone}{no effect}, \colorbox{effsmall}{small or not measured}, \colorbox{effmajor}{measured change in the scores}.}
 \label{tab:pseudocode}
 \end{table}
 
-The code also makes three choices that the paper does not mention:
-\begin{itemize}
-    \item \textbf{The results depend on the hardware}: since CPU and GPU use different projections (line 7), the same experiment does not give exactly the same scores on both.
-    \item \textbf{Computations are done in half precision} (16-bit numbers) by default; according to the comments of the code, this is why each model is divided by its own factor (line 15).
-    \item \textbf{The compiled module is optional}: if \texttt{fast\_jl} cannot be loaded, the library continues with a slower projection.
-\end{itemize}
-On the positive side, the authors chose pseudo-random projections on purpose, so that experiments can be reproduced exactly (Appendix~B).
+Line numbers refer to commit \texttt{35f8446} of the library. On the positive side, the authors chose pseudo-random projections on purpose, so that experiments can be reproduced exactly (Appendix~B).
 
 \subsection{Effect of the differences}
 \label{sec:gap_effects}
-Using the run of Section~\ref{sec:experiment}, we measured the effect of three of these differences on the LDS, without retraining any model. The code is in the third part of our notebook.
+We measured the effect of three of these differences on the run of Section~\ref{sec:experiment}, without retraining any model (third part of our notebook). Since these measurements come from a single run, they give orders of magnitude rather than precise values.
 
-\paragraph{Soft-thresholding.} We applied the last step of Algorithm~1, which the library does not implement, following Appendix~A.2: for each test image, only the $k$ largest scores in absolute value are kept, and they are shrunk by the next one. The LDS goes from 0.090 without thresholding to 0.092 at best, for $k$ between 1,000 and 2,000, and decreases when fewer scores are kept (0.081 for $k = 50$). With our settings, the missing step therefore explains almost none of the gap with the paper; the best $k$ is moreover chosen on the data used for the evaluation, which slightly overestimates the gain.
+\paragraph{Soft-thresholding.} The last step of Algorithm~1, which the library does not implement, assumes that only a few training images really matter for each prediction, and that small scores are mostly noise. For each test image, it therefore keeps only the scores that are largest in absolute value among its 50,000 final scores, whether positive or negative. The other scores are set to zero, and the scores kept are brought closer to zero by the value of the threshold (Appendix~A.2, Equation~16). The paper chooses the threshold by cross-validation; we instead tried several numbers $k$ of scores kept per test image, then recomputed the LDS each time. The LDS goes from 0.090 without thresholding to 0.092 at best, when 1,000 to 2,000 scores are kept, and decreases when fewer are kept (0.081 with 50). With our settings, the missing step thus changes the results very little. This small gain is moreover slightly overestimated, since the best $k$ was chosen on the same data used to compute the LDS.
 
-\paragraph{Number of checkpoints.} The library does not train $M$ models on random subsets of $S$: the tutorial uses 5 checkpoints of a single training run. With the first 1, 2, 3, 4 and 5 checkpoints, the LDS rises from 0.044 to 0.064, 0.074, 0.082 and 0.090, without levelling off, so that more models would probably improve it further. The five most influential images of the test frog also change with the number of checkpoints: they contain one frog with one or two checkpoints, and none from three on.
+\paragraph{Number of checkpoints.} Instead of $M$ models trained separately, the tutorial uses 5 checkpoints of a single training run. We did not compare these two options, which would require training several models. We only measured the effect of the number of checkpoints used: with the first 1, 2, 3, 4 and 5 checkpoints, the LDS rises from 0.044 to 0.064, 0.074, 0.082 and 0.090, without levelling off.
 
-\paragraph{Plain versus weighted average.} Before averaging over the models, the code divides the inverse matrix $(\Phi^\top\Phi)^{-1}$ of each model by its mean absolute value (line 15), a number that differs from one model to another. In our run, the first checkpoint is divided by a number about six times larger than the last one, so that the five checkpoints weigh 5.8\%, 11.5\%, 20.8\%, 29.2\% and 32.7\% in the average, instead of 20\% each: the end of training counts much more. Taking the plain average described in the paper instead gives a better LDS, 0.101 instead of 0.090, and scores whose correlation with those of the library is only 0.91 (on the first 1,000 test images).
+\paragraph{Plain versus weighted average.} In the formula of the paper, the score of a model does not depend on the norm of its gradients: the scores of the different models are on the same scale, and the plain average makes them count equally. The code, however, divides the matrix $(\Phi^\top\Phi)^{-1}$ of each model by the mean absolute value of its coefficients, to stay within the range of 16-bit computations. As this number differs from one model to another, the models no longer count equally: those whose gradients have a larger norm weigh more. In our run, the five checkpoints weigh 5.8\%, 11.5\%, 20.8\%, 29.2\% and 32.7\%, instead of 20\% each. With the plain average of the paper, the scores change (correlation of 0.91 with those of the library, over 50 million pairs of images) and the LDS rises from 0.090 to 0.101. Dividing all the matrices by the same number would probably have avoided this effect.
 
-\paragraph{Assessment.} A pseudocode should describe exactly what the code does, without hidden hyperparameters, and any pre- or post-processing or optimisation should be explained in the paper \cite{colom_writing}. TRAK only partly meets these requirements. The overall structure of Algorithm~1 is found in the library, split into three steps (\texttt{featurize}, \texttt{finalize\_features} and \texttt{score}). However, the code contains two settings that the paper does not mention (\texttt{normalize\_factor}, which has no effect by default, and the rescaling of the inverse, which changes the weight of each model); it does not implement the post-processing of line 16; and on GPU it uses by default an optimisation, the projection with coefficients $\pm 1$, which Appendix B mentions without explaining why it gives equivalent results. The names used in the code also differ from those of the paper (\texttt{proj\_dim} for $k$, \texttt{out\_to\_loss} for the weights), which makes the comparison harder. Finally, although Algorithm~1 is titled ``as implemented'', a user of the library does not obtain the estimator of the paper, since its last step is missing.
-
-Our measurements nuance this assessment: the missing step barely changes the results, whereas the undescribed rescaling lowers the LDS.
+\paragraph{Assessment.} A pseudocode should describe exactly what the code does, without hidden settings, and any pre- or post-processing or optimisation should be explained in the paper \cite{colom_writing}. TRAK only partly meets these requirements. The structure of Algorithm~1 is found in the library, and several differences have no effect on the scores. But three differences are neither reported nor justified in the paper: the last step of the algorithm is not implemented, the projection used on GPU is not the one of the pseudocode, and the rescaling of each model changes the average. Our measurements show that what matters most is not the missing step, but the undescribed rescaling. Finally, Algorithm~1 is presented ``as implemented'': a reader may therefore believe that the library computes exactly the estimator of the paper, which is not the case.
 
 \section{Reproducibility according to the ACM definitions}
 \label{sec:3_labels}
@@ -203,15 +213,15 @@ Comparing this seeded run with our first run, without a seed (Section~\ref{sec:e
 \paragraph{Reproducibility.} An experiment is reproducible if a different team obtains the same results using the authors' artifacts (code and data). The authors provide the code, the datasets are public, and the reference results needed to compute the LDS are available for CIFAR-10. However, several obstacles prevent another team from obtaining the paper's results:
 \begin{enumerate}
     \item \textbf{No script reproduces the paper's results.} The examples in the repository only demonstrate how to use the library, and the tests only check a minimum LDS from three of the authors' models. The only artifact presented as reproducing results, a notebook for CIFAR-2 announced in the paper (Appendix~A.1), was removed in June 2023 (commit \texttt{1ec07a1}); moreover, its last version loads models and results from the authors' internal servers, so that it could not be run by another team even before its removal.
-    \item \textbf{The computational cost is high.} Even with such a script (see Replicability below), the evaluation alone is very costly: the paper's protocol trains five models on each of 100 random halves of the training data, i.e.\ 500 models (Section~4.1), and the quickstart notebook states that the reference files it uses come from 10,000 trained models. The large-scale experiments (ImageNet, BERT, CLIP) are also out of reach for a small team.
-    \item \textbf{The code does not contain the whole method of the paper.} The last step of Algorithm~1, soft-thresholding, is not implemented in the library: the scores are saved directly after averaging (\texttt{finalize\_scores} in \texttt{traker.py}). Yet the paper uses this step for its results on CIFAR-10 and ImageNet (Appendix~A.2), although its effect is small in our setting (Section~\ref{sec:gap_effects}).
+    \item \textbf{The computational cost is high.} Even with such a script, the evaluation alone is very costly: the paper's protocol trains five models on each of 100 random halves of the training data, i.e.\ 500 models (Section~4.1), and the quickstart notebook states that the reference files it uses come from 10,000 trained models. The large-scale experiments (ImageNet, BERT, CLIP) are also out of reach for a small team.
+    \item \textbf{The code does not contain the whole method of the paper.} The last step of Algorithm~1, soft-thresholding, is not implemented in the library: the scores are saved directly after averaging, in the function \texttt{finalize\_scores} of \texttt{traker.py}. Yet the paper uses this step for its results on CIFAR-10 and ImageNet (Appendix~A.2), although its effect is small in our setting (Section~\ref{sec:gap_effects}).
     \item \textbf{The code no longer installs as documented.} Even using the authors' code now requires workarounds: the documented installation no longer works on a current environment, as our experiment shows (Section~\ref{sec:experiment}).
 \end{enumerate}
 TRAK's pipeline can thus be rerun, but the paper's results are only partially reproducible.
 
 \paragraph{Replicability.} An experiment is replicable if a different team obtains equivalent results by re-implementing the method from the paper alone, without the authors' code. The paper is fairly complete for this purpose: Algorithm~1 describes every step, and Appendix~A gives the settings of each experiment. Such a team would however face three difficulties:
 \begin{enumerate}
-    \item \textbf{Some settings are not given.} The number of models trained is missing for most experiments (Table~A.1), although it strongly affects the quality of the scores, and so is the value of the soft-thresholding threshold (Appendix~A.2).
+    \item \textbf{Some settings are not given.} The number of models trained is missing for most experiments (Table~A.1), although it strongly affects the results: in our run, the LDS doubles from one to five checkpoints (Section~\ref{sec:gap_effects}). The value of the soft-thresholding threshold is not given either (Appendix~A.2).
     \item \textbf{The projection is not specified.} Algorithm~1 compresses the gradients with a random matrix whose coefficients follow a normal (Gaussian) distribution. Appendix~B states that the library can also use coefficients equal to $-1$ or $+1$, but does not say which of the two options was used in the paper's experiments. By default, the code uses the second one on GPU.
     \item \textbf{One step of the code is not described in the paper.} To combine several models, the paper takes a plain average of their scores: each model counts equally. The code first divides the computations of each model by a number specific to that model, to avoid numerical precision problems, since computations are done with 16-bit numbers (\texttt{score\_computers.py}). As this number differs from one model to another, some models end up counting more than others in the average. A team starting from the paper would take a plain average, and would therefore not obtain the same scores: in our run, the plain average gives an LDS of 0.101 instead of 0.090 (Section~\ref{sec:gap_effects}).
 \end{enumerate}

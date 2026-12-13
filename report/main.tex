@@ -22,6 +22,11 @@
 \usepackage{float}
 
 \usepackage{xcolor}
+\usepackage{colortbl}
+% Shading of table cells by severity
+\definecolor{effnone}{RGB}{226,240,217}
+\definecolor{effsmall}{RGB}{255,242,204}
+\definecolor{effmajor}{RGB}{248,215,205}
 
 % Compact chapter headings
 \usepackage{titlesec}
@@ -71,7 +76,7 @@
 
 
 \begin{abstract}
-Data attribution methods estimate how much each training example contributes to the predictions of a model. They could help answer a question raised by generative AI: what do the works used to train a model contribute to it? This report studies one of these methods, \href{https://github.com/MadryLab/trak}{TRAK} (Tracing with the Randomly-Projected After Kernel), a free software library developed at the Madry Lab (MIT) and introduced at ICML 2023. We present the project, analyse the article that introduced it, and assess the reproducibility of its code. We show that the documented installation no longer works on a current environment, that the code differs from the algorithm of the article on several points, including a final step that it does not implement, and that the results of the article cannot be fully reproduced with limited resources. Once the installation is fixed, the authors' tutorial runs end to end and gives results consistent with the article for a lightweight setting.
+Data attribution methods estimate how much each training example contributes to the predictions of a model. They could help answer a question raised by generative AI: what do the works used to train a model contribute to it? This report studies one of these methods, \href{https://github.com/MadryLab/trak}{TRAK} (Tracing with the Randomly-Projected After Kernel), a free software library developed at the Madry Lab (MIT) and introduced at ICML 2023. We present the project, analyse the article that introduced it, and assess the reproducibility of its code. We show that the documented installation no longer works on a current environment, that the code differs from the algorithm of the article on several points, and that the results of the article cannot be fully reproduced with limited resources. Once the installation is fixed, the authors' tutorial runs end to end and gives results consistent with the article for a lightweight setting. Our own experiments show that one undescribed step of the code changes the scores, whereas the step it does not implement has little effect; that the tutorial becomes exactly repeatable once a random seed is fixed; and that, without a seed, the summary measure of quality is stable from one run to another, but the attribution of a given prediction is not.
 \end{abstract}
 
 \tableofcontents

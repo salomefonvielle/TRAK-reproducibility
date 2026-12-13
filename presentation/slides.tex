@@ -11,10 +11,21 @@
 \usepackage[T1]{fontenc}
 \usepackage{booktabs}
 \usepackage{amssymb}
+\usepackage{qrcode}
 \usepackage{array}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 \setbeamertemplate{navigation symbols}{}
+
+% Colour palette: Madrid blue for structure, three semantic colours
+\definecolor{okgreen}{RGB}{40,120,60}
+\definecolor{warn}{RGB}{205,110,0}
+\definecolor{bad}{RGB}{175,35,35}
+\setbeamercolor{block title alerted}{fg=white,bg=bad}
+\setbeamercolor{block body alerted}{bg=bad!7}
+\setbeamercolor{block title example}{fg=white,bg=okgreen}
+\setbeamercolor{block body example}{bg=okgreen!7}
+\setbeamercolor{alerted text}{fg=bad}
 
 
 % Key message at the bottom of a slide
@@ -35,7 +46,7 @@
 \subtitle{Fundamentals of reproducible research and free software}
 \institute[MVA]{MVA, ENS Paris-Saclay}
 \author[Moysan, Treyer, Fonvielle]{Rémi Moysan, Jeanne Treyer, Salomé Fonvielle}
-\date{16 December 2026}
+\date[16 December 2026]{16 December 2026\\[2mm]\qrcode[height=1.2cm]{https://github.com/salomefonvielle/TRAK-reproducibility}\\[0.5mm]{\tiny Notebook and report}}
 
 \begin{document}
 
@@ -56,45 +67,50 @@
   \begin{tikzpicture}[
       blk/.style={draw=structure.fg, rounded corners, fill=structure.fg!7, align=center, font=\footnotesize, inner sep=5pt},
       down/.style={-{Stealth[length=2.5mm]}, thick, structure.fg}]
-    \node[blk, text width=12.2cm, font=\footnotesize] (art) {\textbf{Article 27 of the Universal Declaration of Human Rights}\\[1mm]
-      ``to share in scientific advancement and its benefits'' \quad and \quad ``the protection of the moral and material interests resulting from any scientific, literary or artistic production''};
-    \node[blk, text width=4.2cm, below left=1.3cm and -4.2cm of art] (sci) {\textbf{Science: sharing}\\ open access, free software,\\ reproducibility};
-    \node[blk, text width=4.2cm, below right=1.3cm and -4.2cm of art] (cul) {\textbf{Culture: protection}\\ copyright: exclusive rights\\ for a limited time};
+    \node[blk, text width=12.2cm] (art) {\textbf{Article 27 of the Universal Declaration of Human Rights}\\[1mm]
+      Everyone has the right ``to share in scientific advancement and its benefits''\\
+      and ``to the protection of the moral and material interests'' of authors};
+    \node[blk, text width=4.2cm, below left=1.4cm and -4.2cm of art] (sci) {\textbf{Science: sharing}\\ open access, free software,\\ reproducibility};
+    \node[blk, text width=4.2cm, below right=1.4cm and -4.2cm of art] (cul) {\textbf{Culture: protection}\\ copyright: exclusive rights\\ for a limited time};
     \draw[down] (art.south -| sci.north) -- (sci.north);
     \draw[down] (art.south -| cul.north) -- (cul.north);
-    \draw[-{Stealth[length=2.5mm]}, very thick, green!50!black] ([yshift=3mm]sci.east) -- node[above, font=\scriptsize, text=green!40!black] {new means of expression} ([yshift=3mm]cul.west);
-    \draw[-{Stealth[length=2.5mm]}, very thick, dashed, red!70!black] ([yshift=-3mm]cul.west) -- node[below, font=\scriptsize, text=red!60!black, align=center] {generative AI: protected works\\ become training data} ([yshift=-3mm]sci.east);
+    \draw[-{Stealth[length=2.5mm]}, very thick, okgreen] ([yshift=3mm]sci.east) -- node[above, font=\scriptsize, text=okgreen, align=center] {science feeds culture:\\ new means of expression} ([yshift=3mm]cul.west);
+    \draw[-{Stealth[length=2.5mm]}, very thick, dashed, bad] ([yshift=-3mm]cul.west) -- node[below, font=\scriptsize, text=bad, align=center] {culture feeds AI research:\\ works become training data} ([yshift=-3mm]sci.east);
   \end{tikzpicture}
-  \takeaway{Protected works become the raw material of AI research.}
+  \takeaway{Two rights in tension: sharing research and protecting authors.}
 \end{frame}
 
 \begin{frame}{From control to measurement}
   \begin{columns}[T]
     \begin{column}{0.45\textwidth}
       \begin{alertblock}{Controlling use: the law}
+        \begin{minipage}[t][3.3cm]{\linewidth}\small
         \begin{itemize}
-          \item EU AI Act: summary of training content
-          \item French bill (2026): presumption of exploitation
+          \item EU AI Act: providers publish a summary of their training content
+          \item French bill (2026): presumption that protected works were used
         \end{itemize}
-        \vspace{1mm}
-        $\to$ contest unauthorised use
+        \vfill
+        $\to$ \textbf{contest unauthorised use}
+        \end{minipage}
       \end{alertblock}
     \end{column}
     \begin{column}{0.45\textwidth}
       \begin{exampleblock}{Valuing data: attribution tools}
+        \begin{minipage}[t][3.3cm]{\linewidth}\small
         \begin{itemize}
-          \item Measure the contribution of each training example
+          \item Measure the contribution of each training example to a prediction
+          \item Examples: influence functions, datamodels, TRAK
         \end{itemize}
-        \vspace{1mm}
-        $\to$ pay authors according to use
+        \vfill
+        $\to$ \textbf{pay authors according to use}
+        \end{minipage}
       \end{exampleblock}
     \end{column}
   \end{columns}
+  \vspace{3mm}
+  \centerline{\tikz\node[draw=structure.fg, rounded corners, fill=structure.fg!7, inner sep=5pt]{Is one of these tools, \textbf{TRAK}, reproducible?};}
   \vfill
-  \begin{center}
-    Is one of these tools, \textbf{TRAK}, reproducible?
-  \end{center}
-  \vfill
+  {\tiny\color{gray} AI Act: Regulation (EU) 2024/1689, Art.~53(1)(d). French bill: Sénat, proposition de loi adopted on 8 April 2026.\par}
   \takeaway{Paying by use requires \textbf{measuring} contributions.}
 \end{frame}
 
@@ -111,8 +127,8 @@
       \begin{block}{Reading the figure}
         \footnotesize
         \begin{itemize}
-          \item \alert{$\tau > 0$}: same class, helps
-          \item \alert{$\tau < 0$}: similar look, other class, hurts
+          \item \textcolor{okgreen}{\boldmath$\tau > 0$}: same class, helps
+          \item \textcolor{bad}{\boldmath$\tau < 0$}: similar look, other class, hurts
         \end{itemize}
       \end{block}
     \end{column}
@@ -177,7 +193,7 @@
           \midrule
           Influence functions & 2017 & 5{,}458 \\
           TracIn & 2020 & 1{,}048 \\
-          \alert{TRAK} & \alert{2023} & \alert{$\approx$ 550} \\
+          \textbf{TRAK} & \textbf{2023} & \textbf{$\approx$ 550} \\
           Datamodels & 2022 & $\approx$ 470 \\
           D-TRAK & 2024 & 69 \\
           \bottomrule
@@ -193,7 +209,7 @@
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       \begin{block}{Five funders}
-        \alert{3 of 5} from the US Department of Defense
+        \textbf{3 of 5} from the US Department of Defense
       \end{block}
       \begin{block}{Not specific to TRAK}
         They fund the lab's programme on \textbf{reliable} ML
@@ -217,9 +233,9 @@
       \begin{block}{Three artifacts, three statuses}
         \small
         \begin{itemize}
-          \item Code: \alert{MIT}, permissive
+          \item Code: \textcolor{okgreen}{\textbf{MIT}}, permissive
           \item Paper: read and cite only
-          \item Evaluation data: \alert{no license}
+          \item Evaluation data: \textcolor{bad}{\textbf{no license}}
         \end{itemize}
       \end{block}
     \end{column}
@@ -245,27 +261,84 @@
 
 % =====================================================================
 \section{The code and its reproducibility}
-\newcommand{\good}{\textcolor{green!55!black}{\large$\checkmark$}}
-\newcommand{\bad}{\textcolor{red!75!black}{\large$\times$}}
-\newcommand{\mixed}{\textcolor{orange!90!black}{\large$\sim$}}
+\newcommand{\good}{\textcolor{okgreen}{\large$\checkmark$}}
+\newcommand{\bad}{\textcolor{bad}{\large$\times$}}
+\newcommand{\mixed}{\textcolor{warn}{\large$\sim$}}
 
 \begin{frame}{TRAK as a piece of software}
-  \vspace{1mm}
+  \vspace{4mm}
   \centering
-  \footnotesize
-  \renewcommand{\arraystretch}{1.35}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{7.6cm}c@{}}
+  \small
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{6.0cm}c@{}}
     \toprule
-    \textbf{Question} & \textbf{Answer for TRAK} & \\
+    & \textbf{Question} & \textbf{Answer for TRAK} & \\
     \midrule
-    Readable, documented code? & Compact, docstrings, comments that explain \emph{why}, continuous integration & \good \\
-    Installs as documented? & No: the GPU module \texttt{fast\_jl} no longer compiles with current tools & \bad \\
-    Fixed environment? & No pinned versions; CI only tests Python 3.8 to 3.10 & \bad \\
-    Do the tests check the paper's results? & Only LDS $> 0.05$, while the paper reaches about 0.5: a \textbf{failure detector} & \mixed \\
-    Can a precise version be cited? & No DOI; archived on Software Heritage only indirectly, via the Go package index & \mixed \\
+    \textbf{Code quality} & Readable, documented? & Compact, documented, explains \emph{why} & \good \\
+    \midrule
+    \textbf{Dependencies} & Installs as documented? & No: \texttt{fast\_jl} no longer compiles & \bad \\
+    & Versions fixed? & No: versions of the moment & \bad \\
+    \midrule
+    \textbf{Tests} & Check the results? & LDS $> 0.05$ only: \textbf{failure detector} & \mixed \\
     \bottomrule
   \end{tabular}
   \takeaway{Well-written code, fragile environment.}
+\end{frame}
+
+\begin{frame}{Running the authors' tutorial}
+  \small
+  No script reproduces the paper: we ran the authors' CIFAR-10 tutorial.
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{alertblock}{1. The documented installation fails}
+        \scriptsize
+        \texttt{pip install traker[fast]} on Colab:
+        \par\vspace{1mm}
+        {\ttfamily\tiny\color{bad} × Getting requirements to build wheel did not run successfully.}
+        \par\vspace{0.5mm}
+        $\to$ \texttt{fast\_jl} needs PyTorch to compile but does not declare it. Fix: \texttt{-{}-no-build-isolation}
+        \par\vspace{1.5mm}
+        {\ttfamily\tiny\color{bad} nvcc fatal : Unsupported gpu architecture 'compute\_70'}
+        \par\vspace{0.5mm}
+        $\to$ it targets a GPU generation dropped by CUDA 13. Fix: 7.5 (our T4)
+        \par\vspace{1.5mm}
+        Our only change to the authors' code.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{block}{2. Then it runs end to end}
+        \centering
+        \includegraphics[height=3.75cm]{images/main_figure_ours.png}
+        \par
+        \raggedright\tiny
+        $\star$ TRAK in the paper. Red: our run (5 checkpoints, $k = 4{,}096$). Figure: TRAK repository, MIT License.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \takeaway{Runs after two fixes; LDS consistent with the paper's cheapest settings.}
+\end{frame}
+
+\begin{frame}{Is the frog unusual?}
+  \small
+  For the same test frog, the documentation and our run find different top 5 training images.
+  \par\vspace{0mm}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \scriptsize\textbf{Documentation} (test frog, then its top 5)\par\vspace{0.5mm}
+      \includegraphics[width=\linewidth]{images/frog_docs.png}
+      \par\vspace{2mm}
+      \textbf{Our run}\par\vspace{0.5mm}
+      \includegraphics[width=\linewidth]{images/frog_ours.png}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{images/frog_hist.png}
+      \par
+      \raggedright\scriptsize
+      Over the 1,000 test frogs of our run: 31.5\% have no frog in their top 5 (59\% for a random draw), 2\% have five.
+    \end{column}
+  \end{columns}
+  \takeaway{``No frog'' is common with these settings; five frogs is rare.}
 \end{frame}
 
 \begin{frame}{Pseudocode versus implementation}
@@ -276,9 +349,9 @@
   \begin{tikzpicture}[
       box/.style={draw=structure.fg, rounded corners, fill=structure.fg!7, align=center, minimum height=1.45cm, text width=2.3cm, font=\footnotesize},
       arr/.style={-{Stealth[length=2.5mm]}, thick, structure.fg},
-      same/.style={draw=green!50!black, rounded corners, fill=green!8, align=center, text width=2.3cm, font=\scriptsize, inner sep=3pt},
-      diff/.style={draw=orange!90!black, rounded corners, fill=orange!10, align=center, text width=2.3cm, font=\scriptsize, inner sep=3pt},
-      miss/.style={draw=red!75!black, rounded corners, fill=red!8, align=center, text width=2.3cm, font=\scriptsize, inner sep=3pt},
+      same/.style={draw=okgreen, rounded corners, fill=okgreen!8, align=center, text width=2.3cm, font=\scriptsize, inner sep=3pt},
+      diff/.style={draw=warn, rounded corners, fill=warn!10, align=center, text width=2.3cm, font=\scriptsize, inner sep=3pt},
+      miss/.style={draw=bad, rounded corners, fill=bad!8, align=center, text width=2.3cm, font=\scriptsize, inner sep=3pt},
       link/.style={thick, gray!60}, node distance=0.3cm]
     \node[box] (a) {\textbf{1.} Train $M$ models on parts of $S$};
     \node[box, right=of a] (b) {\textbf{2.} Gradient of each example};
@@ -296,35 +369,47 @@
   \end{tikzpicture}
   \par\vspace{1mm}
   \scriptsize
-  \textcolor{green!50!black}{$\blacksquare$}~same as the paper \quad
-  \textcolor{orange!90!black}{$\blacksquare$}~different \quad
-  \textcolor{red!75!black}{$\blacksquare$}~missing
+  \textcolor{okgreen}{$\blacksquare$}~same as the paper \quad
+  \textcolor{warn}{$\blacksquare$}~different \quad
+  \textcolor{bad}{$\blacksquare$}~missing
   \takeaway{The code does not compute exactly the estimator of the paper.}
 \end{frame}
 
 \begin{frame}{Do these gaps matter?}
-  \vspace{-2mm}
   \small
-  We measured each gap in our run of the authors' tutorial, with the LDS.
+  LDS measured in our run of the authors' tutorial (5 checkpoints of one training run).
   \par\vspace{2mm}
   \centering
-  \begin{tikzpicture}[x=55cm, y=0.62cm, font=\footnotesize]
+  \begin{tikzpicture}[x=45cm, y=0.6cm, font=\footnotesize]
+    % group 1: gaps between code and paper
+    \node[anchor=west, font=\footnotesize\bfseries, text=bad] at (-0.16,6.1) {Gaps between the code and the paper};
     \foreach \y/\lab/\v/\col in {
-        4/{Library, as provided (5 checkpoints)}/0.090/structure.fg,
-        3/{+ soft-threshold (missing step)}/0.092/red!75!black,
-        2/{Plain average, as in the paper}/0.101/orange!90!black,
-        1/{Library with 1 checkpoint only}/0.044/gray} {
+        5/{Library, as provided}/0.090/structure.fg,
+        4/{+ soft-threshold (step missing from the code)}/0.092/bad,
+        3/{Plain average (as in the paper)}/0.101/bad} {
       \node[anchor=east, align=right] at (-0.004,\y) {\lab};
-      \fill[\col] (0,\y-0.32) rectangle (\v,\y+0.32);
+      \fill[\col] (0,\y-0.3) rectangle (\v,\y+0.3);
       \node[anchor=west] at (\v+0.002,\y) {\textbf{\v}};
     }
-    \draw[dashed, gray] (0.090,0.4) -- (0.090,4.6);
-    \draw (0,0.5) -- (0,4.5);
+    \draw[gray!60] (-0.16,2.2) -- (0.125,2.2);
+    % group 2: setting left unspecified by the paper
+    \node[anchor=west, font=\footnotesize\bfseries, text=warn] at (-0.16,1.6) {A setting the paper does not give: the number of models};
+    \foreach \y/\lab/\v/\col in {
+        0.6/{1 checkpoint}/0.044/warn,
+        -0.4/{5 checkpoints}/0.090/warn} {
+      \node[anchor=east, align=right] at (-0.004,\y) {\lab};
+      \fill[\col] (0,\y-0.3) rectangle (\v,\y+0.3);
+      \node[anchor=west] at (\v+0.002,\y) {\textbf{\v}};
+    }
+    \draw[dashed, gray] (0.090,2.5) -- (0.090,5.5);
+    \draw[dashed, gray] (0.090,-0.9) -- (0.090,1.1);
+    \draw (0,2.5) -- (0,5.5);
+    \draw (0,-0.9) -- (0,1.1);
   \end{tikzpicture}
-  \par\vspace{3mm}
-  \raggedright\footnotesize
-  For comparison, the paper reaches an LDS of about 0.5 with many models.
-  \takeaway{The missing step barely matters; the hidden rescaling lowers the LDS.}
+  \par\vspace{1mm}
+  \raggedright\scriptsize
+  For comparison, the paper reaches an LDS of about 0.5 with its most expensive settings.
+  \takeaway{Hidden rescaling $>$ missing step; the unspecified setting matters most.}
 \end{frame}
 
 % =====================================================================

@@ -396,10 +396,10 @@
 
 
 \begin{frame}{TRAK as a piece of software}
-  \vspace{4mm}
+  \vspace{1mm}
   \centering
-  \small
-  \renewcommand{\arraystretch}{1.5}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{6.0cm}c@{}}
     \toprule
     & \textbf{Question} & \textbf{Answer for TRAK} & \\
@@ -410,87 +410,12 @@
     & Versions fixed? & No: versions of the moment & \bad \\
     \midrule
     \textbf{Tests} & Check the results? & LDS $> 0.05$ only: \textbf{failure detector} & \mixed \\
+    & Run on current Python? & No: only 3.8 to 3.10, no longer maintained & \bad \\
+    \midrule
+    \textbf{Versions} & Persistent identifier? & No DOI; indirect copy on Software Heritage & \mixed \\
     \bottomrule
   \end{tabular}
   \takeaway{Well-written code, fragile environment.}
-\end{frame}
-
-\begin{frame}{Running the authors' tutorial}
-  \small
-  No script reproduces the paper: we ran the authors' CIFAR-10 tutorial.
-  \begin{columns}[T]
-    \begin{column}{0.46\textwidth}
-      \begin{alertblock}{1. The documented installation fails}
-        \scriptsize
-        \texttt{pip install traker[fast]} on Colab:
-        \par\vspace{1mm}
-        {\ttfamily\tiny\color{bad} × Getting requirements to build wheel did not run successfully.}
-        \par\vspace{0.5mm}
-        $\to$ \texttt{fast\_jl} needs PyTorch to compile but does not declare it. Fix: \texttt{-{}-no-build-isolation}
-        \par\vspace{1.5mm}
-        {\ttfamily\tiny\color{bad} nvcc fatal : Unsupported gpu architecture 'compute\_70'}
-        \par\vspace{0.5mm}
-        $\to$ it targets a GPU generation dropped by CUDA 13. Fix: 7.5 (our T4)
-        \par\vspace{1.5mm}
-        Our only change to the authors' code.
-      \end{alertblock}
-    \end{column}
-    \begin{column}{0.52\textwidth}
-      \begin{block}{2. Then it runs end to end}
-        \centering
-        \includegraphics[height=3.75cm]{images/main_figure_ours.png}
-        \par
-        \raggedright\tiny
-        $\star$ TRAK in the paper. Red: our first run (5 checkpoints, $k = 4{,}096$); 0.097 in our second run. Figure: TRAK repository, MIT License.
-      \end{block}
-    \end{column}
-  \end{columns}
-  \takeaway{Runs after two fixes; LDS consistent with the paper's cheapest settings.}
-\end{frame}
-
-\begin{frame}{Is the frog unusual?}
-  \small
-  For the same test frog, the documentation and our runs find different top 5 training images.
-  \par\vspace{0mm}
-  \begin{columns}[c]
-    \begin{column}{0.56\textwidth}
-      \scriptsize\textbf{Documentation} (test frog, then its top 5)\par\vspace{0.5mm}
-      \includegraphics[width=\linewidth]{images/frog_docs.png}
-      \par\vspace{2mm}
-      \textbf{Our first run} (our second run finds 3 frogs)\par\vspace{0.5mm}
-      \includegraphics[width=\linewidth]{images/frog_ours.png}
-    \end{column}
-    \begin{column}{0.42\textwidth}
-      \centering
-      \includegraphics[width=\linewidth]{images/frog_hist.png}
-      \par
-      \raggedright\scriptsize
-      Over the 1,000 test frogs (first run): 31.5\% have no frog in their top 5 (20.8\% in the second run; 59\% for a random draw), about 2\% have five.
-    \end{column}
-  \end{columns}
-  \takeaway{``No frog'' is common with these settings; five frogs is rare.}
-\end{frame}
-
-\begin{frame}{Reproducing the paper's evaluation}
-  \small
-  The authors published scores computed with many independent models (200 test images). We recomputed their LDS.
-  \par\vspace{3mm}
-  \centering
-  \begin{tabular}{lcc}
-    \toprule
-    Method (models) & \textbf{Our LDS} (95\% CI) & Authors \\
-    \midrule
-    TRAK (1) & \textcolor{bad}{wrong file} & 0.058 \\
-    TRAK (10) & \textcolor{bad}{wrong file} & 0.161 \\
-    TRAK (100) & \textbf{0.368} [0.358, 0.379] & 0.362 \\
-    Influence functions (10) & \textbf{0.022} [0.018, 0.027] & 0.021 \\
-    Datamodels (50,000) & \textbf{0.483} [0.472, 0.494] & 0.482 \\
-    \bottomrule
-  \end{tabular}
-  \par\vspace{3mm}
-  \raggedright\scriptsize
-  ``Wrong file'': $200 \times 2{,}000$ scores instead of $50{,}000 \times 200$. Our tutorial runs (0.090, 0.097) lie between 1 and 10 models.
-  \takeaway{The evaluation is reproducible from the authors' files, but 2 of the 5 files are wrong.}
 \end{frame}
 
 \begin{frame}{Pseudocode versus implementation}
@@ -527,30 +452,113 @@
   \takeaway{The code does not compute exactly the estimator of the paper.}
 \end{frame}
 
+\begin{frame}{Running the authors' tutorial}
+  \small
+  No script reproduces the paper: we ran the authors' CIFAR-10 tutorial.
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{alertblock}{1. The documented installation fails}
+        \scriptsize
+        \texttt{pip install traker[fast]} on Colab:
+        \par\vspace{1mm}
+        {\ttfamily\tiny\color{bad} × Getting requirements to build wheel did not run successfully.}
+        \par\vspace{0.5mm}
+        $\to$ \texttt{fast\_jl} needs PyTorch to compile but does not declare it. Fix: \texttt{-{}-no-build-isolation}
+        \par\vspace{1.5mm}
+        {\ttfamily\tiny\color{bad} nvcc fatal : Unsupported gpu architecture 'compute\_70'}
+        \par\vspace{0.5mm}
+        $\to$ it targets a GPU generation dropped by CUDA 13. Fix: 7.5 (our T4)
+        \par\vspace{1.5mm}
+        Our only changes to the authors' code. Problem 1 reported in May 2024 (issue \#69), still open.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{block}{2. Then it runs end to end}
+        \centering
+        \includegraphics[height=3.75cm]{images/main_figure_ours.png}
+        \par
+        \raggedright\tiny
+        $\star$ TRAK in the paper. Red: our first run (5 checkpoints, $k = 4{,}096$); 0.097 in our second run. Figure: TRAK repository, MIT License.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \takeaway{Runs after two fixes; LDS consistent with the paper's cheapest settings.}
+\end{frame}
+
+\begin{frame}{Is the frog unusual?}
+  \small
+  For the same test frog, the documentation and our runs find different top 5 training images.
+  \par\vspace{0mm}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \scriptsize\textbf{Documentation} (test frog, then its top 5)\par\vspace{0.5mm}
+      \includegraphics[width=\linewidth]{images/frog_docs.png}
+      \par\vspace{2mm}
+      \textbf{Our first run} (our second run finds 3 frogs)\par\vspace{0.5mm}
+      \includegraphics[width=\linewidth]{images/frog_ours.png}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{images/frog_hist.png}
+      \par
+      \raggedright\scriptsize
+      Over the 1,000 test frogs (first run): 31.5\% have no frog in their top 5 (20.8\% in the second run; 59\% for a random draw), about 2\% have five.
+    \end{column}
+  \end{columns}
+  \takeaway{``No frog'' is common; five frogs is rare; the top 5 changes between runs.}
+\end{frame}
+
 \begin{frame}{Do these gaps matter?}
   \small
   Gain in LDS from following the paper instead of the code, in our two runs without a seed.
   \par\vspace{2mm}
   \centering
-  \begin{tikzpicture}[x=55cm, y=0.62cm, font=\footnotesize]
-    \foreach \y/\lab/\v/\col in {
-        4/{Library, as provided (5 checkpoints)}/0.090/structure.fg,
-        3/{+ soft-threshold (missing step)}/0.092/red!75!black,
-        2/{Plain average, as in the paper}/0.101/orange!90!black,
-        1/{Library with 1 checkpoint only}/0.044/gray} {
-      \node[anchor=east, align=right] at (-0.004,\y) {\lab};
-      \fill[\col] (0,\y-0.32) rectangle (\v,\y+0.32);
-      \node[anchor=west] at (\v+0.002,\y) {\textbf{\v}};
+  \begin{tikzpicture}[x=115cm, y=0.48cm, font=\footnotesize]
+    % run-to-run variation of the LDS
+    \fill[gray!20] (0,-0.2) rectangle (0.007,6.0);
+    \draw (0,-0.2) -- (0,6.0);
+    \node[anchor=north, font=\tiny, text=gray, align=center] at (0.0035,-0.25) {variation of the LDS\\between runs};
+    \node[anchor=west, font=\footnotesize\bfseries] at (-0.05,6.4) {Gaps between the code and the paper};
+    \foreach \y/\lab/\va/\vb/\col in {
+        5.3/{Plain average instead of rescaling}/0.011/0.011/warn,
+        3.6/{Soft-thresholding (missing step)}/0.002/0.009/bad} {
+      \node[anchor=east, align=right] at (-0.002,\y) {\lab};
+      \fill[\col!45] (0,\y+0.05) rectangle (\va,\y+0.55); \node[anchor=west, font=\scriptsize] at (\va+0.001,\y+0.3) {+\va};
+      \fill[\col] (0,\y-0.55) rectangle (\vb,\y-0.05); \node[anchor=west, font=\scriptsize] at (\vb+0.001,\y-0.3) {+\vb};
     }
     \draw[gray!60] (-0.05,2.3) -- (0.06,2.3);
-    \node[anchor=west, font=\footnotesize\bfseries, text=warn] at (-0.05,1.7) {A setting the paper does not give};
+    \node[anchor=west, font=\footnotesize\bfseries] at (-0.05,1.7) {A setting the paper does not give};
     \node[anchor=east] at (-0.002,0.6) {1 $\to$ 5 checkpoints};
-    \fill[warn!45] (0,0.65) rectangle (0.046,1.15); \node[anchor=west, font=\scriptsize] at (0.047,0.9) {+0.046};
-    \fill[warn] (0,0.05) rectangle (0.051,0.55); \node[anchor=west, font=\scriptsize] at (0.052,0.3) {+0.051};
+    \fill[structure.fg!45] (0,0.65) rectangle (0.046,1.15); \node[anchor=west, font=\scriptsize] at (0.047,0.9) {+0.046};
+    \fill[structure.fg] (0,0.05) rectangle (0.051,0.55); \node[anchor=west, font=\scriptsize] at (0.052,0.3) {+0.051};
   \end{tikzpicture}
-  \takeaway{Citations do not require reproducibility, but long-term usability does.}
+  \par\vspace{1mm}
+  \raggedright\scriptsize
+  Light: first run; dark: second run. With checkpoints of one run, the rescaling weights them very unequally; with independent models, the effect is probably smaller. LDS of the library: 0.090 and 0.097 (0.091 with a seed). Confidence intervals over the test images: about $\pm 0.001$.
+  \takeaway{Rescaling: stable. Missing step: depends on the run. Number of models: largest.}
 \end{frame}
 
+\begin{frame}{Reproducing the paper's evaluation}
+  \small
+  Closer to the paper: the authors published 5 score files (200 test images), for TRAK with $M = 1$, 10, 100 independent models and the two methods it is compared with. We recomputed their LDS: we check the evaluation, not the scores.
+  \par\vspace{3mm}
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    Method (models) & \textbf{Our LDS} (95\% CI) & Authors \\
+    \midrule
+    TRAK ($M = 1$) & \textcolor{bad}{wrong file} & 0.058 \\
+    TRAK ($M = 10$) & \textcolor{bad}{wrong file} & 0.161 \\
+    TRAK ($M = 100$) & \textbf{0.368} [0.358, 0.379] & 0.362 \\
+    Influence functions (10) & \textbf{0.022} [0.018, 0.027] & 0.021 \\
+    Datamodels (50,000) & \textbf{0.483} [0.472, 0.494] & 0.482 \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{3mm}
+  \raggedright\scriptsize
+  ``Wrong file'': $200 \times 2{,}000$ scores instead of $50{,}000 \times 200$. Our tutorial runs (0.090, 0.097) lie between 1 and 10 models.
+  \takeaway{Evaluation reproduced from the authors' files; 2 of the 5 files are wrong.}
+\end{frame}
 
 \begin{frame}{Reproducibility: ACM assessment}
   \centering

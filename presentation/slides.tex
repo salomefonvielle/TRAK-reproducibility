@@ -513,7 +513,6 @@
   Gain in LDS from following the paper instead of the code, in our two runs without a seed.
   \par\vspace{2mm}
   \centering
-<<<<<<< HEAD
   \begin{tikzpicture}[x=115cm, y=0.48cm, font=\footnotesize]
     % run-to-run variation of the LDS
     \fill[gray!20] (0,-0.2) rectangle (0.007,6.0);
@@ -526,17 +525,6 @@
       \node[anchor=east, align=right] at (-0.002,\y) {\lab};
       \fill[\col!45] (0,\y+0.05) rectangle (\va,\y+0.55); \node[anchor=west, font=\scriptsize] at (\va+0.001,\y+0.3) {+\va};
       \fill[\col] (0,\y-0.55) rectangle (\vb,\y-0.05); \node[anchor=west, font=\scriptsize] at (\vb+0.001,\y-0.3) {+\vb};
-=======
-  \begin{tikzpicture}[x=55cm, y=0.62cm, font=\footnotesize]
-    \foreach \y/\lab/\v/\col in {
-        4/{Library, as provided (5 checkpoints)}/0.090/structure.fg,
-        3/{+ soft-threshold (missing step)}/0.092/red!75!black,
-        2/{Plain average, as in the paper}/0.101/orange!90!black,
-        1/{Library with 1 checkpoint only}/0.044/gray} {
-      \node[anchor=east, align=right] at (-0.004,\y) {\lab};
-      \fill[\col] (0,\y-0.32) rectangle (\v,\y+0.32);
-      \node[anchor=west] at (\v+0.002,\y) {\textbf{\v}};
->>>>>>> fffaba334b1d1b721c6382e0a190e5427281e9ea
     }
     \draw[gray!60] (-0.05,2.3) -- (0.06,2.3);
     \node[anchor=west, font=\footnotesize\bfseries] at (-0.05,1.7) {A setting the paper does not give};
@@ -544,7 +532,6 @@
     \fill[structure.fg!45] (0,0.65) rectangle (0.046,1.15); \node[anchor=west, font=\scriptsize] at (0.047,0.9) {+0.046};
     \fill[structure.fg] (0,0.05) rectangle (0.051,0.55); \node[anchor=west, font=\scriptsize] at (0.052,0.3) {+0.051};
   \end{tikzpicture}
-<<<<<<< HEAD
   \par\vspace{1mm}
   \raggedright\scriptsize
   Light: first run; dark: second run. With checkpoints of one run, the rescaling weights them very unequally; with independent models, the effect is probably smaller. LDS of the library: 0.090 and 0.097 (0.091 with a seed). Confidence intervals over the test images: about $\pm 0.001$.
@@ -572,11 +559,6 @@
   ``Wrong file'': $200 \times 2{,}000$ scores instead of $50{,}000 \times 200$. Our tutorial runs (0.090, 0.097) lie between 1 and 10 models.
   \takeaway{Evaluation reproduced from the authors' files; 2 of the 5 files are wrong.}
 \end{frame}
-=======
-  \takeaway{Citations do not require reproducibility, but long-term usability does.}
-\end{frame}
-
->>>>>>> fffaba334b1d1b721c6382e0a190e5427281e9ea
 
 % =====================================================================
 \section{Conclusion}

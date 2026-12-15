@@ -123,25 +123,100 @@
 
 \begin{frame}{TRAK in one example}
   \begin{columns}[c]
-    \begin{column}{0.6\textwidth}
-      \includegraphics[width=0.83\textwidth]{images/imagenet_figure.jpeg}\\[-1mm]
+    \begin{column}{0.70\textwidth}
+      \includegraphics[width=1.\textwidth]{images/imagenet_figure.jpeg}\\[-1mm]
       {\tiny Figure from the TRAK repository (ImageNet), MIT License}
     \end{column}
-    \begin{column}{0.38\textwidth}
-      \begin{block}{Reading the figure}
-        \footnotesize
-        \begin{itemize}
-          \item \textcolor{okgreen}{\boldmath$\tau > 0$}: same class, helps
-          \item \textcolor{bad}{\boldmath$\tau < 0$}: similar look, other class, hurts
-        \end{itemize}
+    \begin{column}{0.28\textwidth}
+      \begin{block}{TRAK Score}
+         \footnotesize Given:
+         \begin{itemize}
+         \item a training procedure \\
+         \item a training set $S = \{z_i\}$ \\
+         \item test examples $\{z\}$
+         \end{itemize}
+         Trak score $\tau(z, z_i)$: \\
+         \begin{itemize}
+         \item $\tau(z, z_i)$ > 0 means $z_i$ helps predict $z$,
+         \item $\tau(z, z_i)$ < 0 means hurts the correct prediction.
+         \end{itemize}
+     
       \end{block}
     \end{column}
   \end{columns}
   \vspace{1mm}
-  \begin{block}{Input and output}
-    \footnotesize training procedure, training set $S$, test examples\quad$\Rightarrow$\quad one score $\tau(z, z_i)$ per pair
-  \end{block}
-  \takeaway{Shared features (stripes) can \textbf{hurt} a prediction.}
+  % \begin{block}{Input and output}
+  %   \footnotesize training procedure, training set $S = \{z_i\}$, test examples $\{z\}$\quad$\Rightarrow$\quad one score $\tau(z, z_i)$ per pair \\
+  %   $\tau(z, z_i)$ > 0 means $z_i$ helps predict $z$, $\tau(z, z_i)$ < 0 means hurts the correct prediction.
+  % \end{block}
+  %\takeaway{Shared features (stripes) can \textbf{hurt} a prediction.}
+\end{frame}
+
+\begin{frame}{How TRAK works}
+  The TRAK score for a classifier with weights $\theta^*(S)$ (trained on $S$) is based on the "logit margin" of the correct class $f(z; \theta^*(S))$ for a test example $z$.
+  
+  \vspace{0.3cm}
+  \begin{columns}[T, onlytextwidth]
+    % Colonne gauche : les étapes
+    \begin{column}{0.60\textwidth}
+      \begin{itemize}
+        \item \textbf{Linearise} the model with respect to $\theta$ around $\theta^*$: locally, it behaves like a logistic regression $\Rightarrow$ closed-form approximation:
+        \[
+          \tau(z, z_i) \approx f(z; \theta^*(S)) - f(z; \theta^*(S \setminus \{z_i\}))
+        \]
+        which depends on $\nabla_\theta f(z; \theta^*)$, $\nabla_\theta f(z_i; \theta^*)$.
+        \vspace{0.2cm}
+        \item \textbf{Random projection:} in deep learning, $\dim(\theta)$ is huge $\Rightarrow$ project gradients.
+        \vspace{0.2cm}
+        \item \textbf{Average to get the final $\tau(z, z_i)$!}
+      \end{itemize}
+    \end{column}
+
+    % Colonne droite : schéma Taylor ordre 1
+    \begin{column}{0.38\textwidth}
+      \centering
+      \vspace{0.4cm}
+      \begin{tikzpicture}[scale=1.05, >=stealth]
+        % Axes
+        \draw[->, thick] (0,0) -- (4.2,0) node[below] {$\theta$};
+        \draw[->, thick] (0,0) -- (0,3.1) node[left] {$f(z; \theta)$};
+
+        % Courbe non-linéaire f(z; theta)
+        \draw[blue!75!black, very thick, domain=0.4:3.6, smooth]
+          plot (\x, {0.22*(\x - 0.5)^2 + 0.6});
+        \node[blue!75!black, font=\scriptsize, anchor=west] at (2.8, 2.75) {True model};
+
+        % Tangente (Taylor ordre 1) en theta* = 2.2
+        % f(2.2) = 1.236, f'(2.2) = 0.748
+        \draw[red!80!black, thick, dashed, domain=0.9:3.6]
+          plot (\x, {1.236 + 0.748*(\x - 2.2)});
+        \node[red!80!black, font=\scriptsize, anchor=west] at (2.7, 1.35) {Linear approx.};
+
+        % Point theta*
+        \draw[dotted, gray] (2.2, 0) -- (2.2, 1.236);
+        \fill[black] (2.2, 1.236) circle (2pt);
+        \node[below, font=\scriptsize] at (2.2, -0.3) {$\theta^*(S)$};
+
+        % Point voisin theta*(S \ {z_i})
+        \draw[dotted, gray] (3.0, 0) -- (3.0, 1.975);
+        \fill[blue!75!black] (3.0, 1.975) circle (1.5pt);
+        \fill[red!80!black] (3.0, 1.834) circle (1.5pt);
+        \node[below, font=\scriptsize] at (3.25, -0.02) {$\theta^*(S \setminus \{z_i\})$};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+\begin{frame}{How TRAK is evaluated}
+  TRAK is evaluated and compared to other data attribution scores based on the LDS (Linear Datamodeling Score). Idea: 
+  \begin{itemize}
+  \item A good data attribution score should have $f(z; \theta) \approx \sum_{i=1}^{\sharp S} \tau (z, z_i)$
+  
+  \item so we compute the (Spearman) correlation between the two: LDS.
+  \end{itemize}
+ \centering \includegraphics[width=0.7\textwidth]{images/scatterplot_trak.png}\\
+      {\tiny Figure from the TRAK repository, MIT License}
 \end{frame}
 
 \begin{frame}{How TRAK works and how it is evaluated}
@@ -166,12 +241,12 @@
     \end{column}
     \begin{column}{0.48\textwidth}
       \begin{block}{Evaluation: the LDS}
-        \footnotesize
-        Do the scores predict models trained on random halves of $S$?
+        \footnotesize LDS criterion
+        %Do the scores predict models trained on random halves of $S$?
       \end{block}
     \end{column}
   \end{columns}
-  \takeaway{A contribution \textbf{relative to the corpus}, judged by the authors' own metric.}
+  %\takeaway{A contribution \textbf{relative to the corpus}, judged by the authors' own metric.}
 \end{frame}
 
 \begin{frame}{Users and impact}

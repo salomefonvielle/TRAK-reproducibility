@@ -27,6 +27,10 @@
 \setbeamercolor{block body example}{bg=okgreen!7}
 \setbeamercolor{alerted text}{fg=bad}
 
+\newcommand{\good}{\textcolor{green!55!black}{\large$\checkmark$}}
+\newcommand{\bad}{\textcolor{red!75!black}{\large$\times$}}
+\newcommand{\mixed}{\textcolor{orange!90!black}{\large$\sim$}}
+
 
 % Key message at the bottom of a slide
 \setbeamercolor{takeaway}{fg=white,bg=structure.fg!85!black}
@@ -255,15 +259,141 @@
 
 % =====================================================================
 \section{The article}
-\begin{frame}{The article}
-  To be completed.
+
+
+% ---------------------------------------------------------------------
+\begin{frame}{Structure and form of the article}
+  \footnotesize
+  ICML 2023 oral (57 p.: 24 main, 8 ref., 25 app.) --- paper reviewed, code not reviewed, no badge.
+  \par\vspace{2mm}
+  \centering
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{5.8cm}c@{}}
+    \toprule
+    \textbf{Guideline} & \textbf{In the TRAK article} & \\
+    \midrule
+    Title reflects key message & Scalability & \good \\
+    Abstract (150--200 words) & 172 words (no concluding sentence) & \good \\
+    Institutional emails & MIT & \good \\
+    Complete figure captions & Axes, GPU, error bars & \good \\
+    Numbered equations & Numbered and referenced & \good \\
+    Vector graphics & Vector plots (raster photos) & \good \\
+    Pseudocode & Algorithm~1 & \good \\
+    Past tense for methods & Present tense (ML norm) & \mixed \\
+    \bottomrule
+  \end{tabular}
+  \takeaway{Clean form, but experimental details live in the appendices.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\begin{frame}{Experimental setup: evaluation protocol}
+  \centering
+  \vspace{2mm}
+  \begin{tikzpicture}[
+      box/.style={draw=structure.fg, rounded corners, fill=structure.fg!7, align=center, font=\footnotesize, inner sep=5pt},
+      warn/.style={draw=orange!90!black, rounded corners, fill=orange!10, align=center, font=\scriptsize, inner sep=4pt},
+      arr/.style={-{Stealth[length=2.5mm]}, thick, structure.fg}]
+    % Scope
+    \node[box, text width=2.7cm] (scope) {\textbf{Scope}\\ 4 datasets\\ 7 baselines\\ A100 GPU};
+
+    % Top branch: LDS
+    \node[box, text width=2.5cm, right=0.65cm of scope, yshift=0.95cm] (l1) {\textbf{LDS metric}\\ 100 random halves};
+    \node[box, text width=2.5cm, right=0.45cm of l1] (l2) {Train 5 models\\ per subset};
+    \node[box, text width=2.5cm, right=0.45cm of l2] (l3) {LDS score\\ + 95\% CIs};
+
+    % Bottom branch: Counterfactual
+    \node[box, text width=2.5cm, right=0.65cm of scope, yshift=-0.95cm] (r1) {\textbf{Counterfactual}\\ Drop top examples};
+    \node[box, text width=2.5cm, right=0.45cm of r1] (r2) {Retrain model};
+    \node[box, text width=2.5cm, right=0.45cm of r2] (r3) {Check prediction\\ change};
+
+    % Arrows
+    \draw[arr] (scope.east) -- ++(0.32,0) |- (l1.west);
+    \draw[arr] (scope.east) -- ++(0.32,0) |- (r1.west);
+    \draw[arr] (l1) -- (l2); \draw[arr] (l2) -- (l3);
+    \draw[arr] (r1) -- (r2); \draw[arr] (r2) -- (r3);
+
+    % Caveat
+    \node[warn, text width=8.4cm, below=0.7cm of r2] {\textbf{Caveat:} LDS was proposed by the authors, and TRAK optimises it.};
+  \end{tikzpicture}
+  \takeaway{Rigorous evaluation, centred on the authors' own metric.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\begin{frame}{Experimental setup: missing or mismatched settings}
+  \centering
+  \vspace{3mm}
+  \begin{tikzpicture}[
+      hdr/.style={draw=structure.fg, rounded corners, fill=structure.fg!12, align=center, font=\footnotesize\bfseries, text width=2.15cm, minimum height=0.8cm, inner sep=3pt},
+      diff/.style={draw=orange!90!black, rounded corners, fill=orange!10, align=center, font=\scriptsize, text width=2.15cm, minimum height=1.45cm, inner sep=4pt},
+      miss/.style={draw=red!75!black, rounded corners, fill=red!8, align=center, font=\scriptsize, text width=2.15cm, minimum height=1.45cm, inner sep=4pt},
+      arr/.style={-{Stealth[length=2.2mm]}, thick, gray!70},
+      node distance=0.28cm]
+    \node[hdr] (h1) {Training};
+    \node[hdr, right=of h1] (h2) {Models $M$};
+    \node[hdr, right=of h2] (h3) {Projection $k$};
+    \node[hdr, right=of h3] (h4) {Threshold $\lambda$};
+    \node[hdr, right=of h4] (h5) {CIFAR-2 NB};
+
+    \node[diff, below=0.45cm of h1] (b1) {$\text{lr}=0.5$ in paper\\ vs.\ $\mathbf{0.4}$ in code};
+    \node[miss, below=0.45cm of h2] (b2) {“different numbers were used depending on the experiment”.};
+    \node[diff, below=0.45cm of h3] (b3) {$20{,}000$ in paper\\ vs.\ $\mathbf{4{,}096}$ in code};
+    \node[miss, below=0.45cm of h4] (b4) {CIFAR-10 value\\ \textbf{not reported}};
+    \node[miss, below=0.45cm of h5] (b5) {\textbf{Removed from repository}\\ broken link};
+
+    \foreach \i in {1,2,3,4,5} \draw[arr] (h\i) -- (b\i);
+  \end{tikzpicture}
+  \par\vspace{3mm}
+  \scriptsize
+  \textcolor{orange!90!black}{$\blacksquare$}~paper $\neq$ code \qquad
+  \textcolor{red!75!black}{$\blacksquare$}~missing or broken
+  \takeaway{Exact settings are missing for most figures.}
+\end{frame}
+
+\begin{frame}{Quality of the writing}
+  \small
+  Clear and pedagogical overall, but a 1-paragraph discussion and flaws in Algorithm~1:
+  \par\vspace{3mm}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{9.2cm}@{}}
+    \toprule
+    \textbf{Issue} & \textbf{Examples in the article} \\
+    \midrule
+    Overloaded symbols & $p$ (probability \& \# params) \\
+    Index typos & $\theta^\star$ vs.\ $\theta^\star_m$; $1/m$ vs.\ $1/M$; sum over $i$ vs.\ $m$ (Eq.~17) \\
+    Incomplete Algorithm~1 & $M$ omitted from inputs; no test-example scoring shown \\
+    Conflicting / omitted & Two definitions of $\lambda$\\
+    \bottomrule
+  \end{tabular}
+  \takeaway{Small flaws, right where reimplementation needs precision.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\begin{frame}{Data availability: FAIR assessment}
+  \vspace{2mm}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{5.4cm}@{}}
+    \toprule
+    \textbf{Criterion} & \textbf{Public datasets (CIFAR-10\dots)} & \textbf{Author files (Dropbox)} \\
+    \midrule
+    \textbf{Findable} & \good\ UCI DOI & \bad\ No DOI, no metadata \\
+    \textbf{Accessible} & \good\ HTTPS + checksum & \mixed\ HTTPS, no persistence \\
+    \textbf{Interoperable} & \good\ Standard formats & \mixed\ \texttt{.npy}/\texttt{.pt}, undocumented axes \\
+    \textbf{Reusable} & \mixed\ No explicit license & \bad\ No license, no provenance \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{3mm}
+  \raggedright\footnotesize
+  Without these margins, checking the LDS requires retraining hundreds of models.
+  \takeaway{Author files fail FAIR; a Zenodo deposit would solve this.}
 \end{frame}
 
 % =====================================================================
 \section{The code and its reproducibility}
-\newcommand{\good}{\textcolor{okgreen}{\large$\checkmark$}}
-\newcommand{\bad}{\textcolor{bad}{\large$\times$}}
-\newcommand{\mixed}{\textcolor{warn}{\large$\sim$}}
+
 
 \begin{frame}{TRAK as a piece of software}
   \vspace{1mm}
@@ -383,6 +513,7 @@
   Gain in LDS from following the paper instead of the code, in our two runs without a seed.
   \par\vspace{2mm}
   \centering
+<<<<<<< HEAD
   \begin{tikzpicture}[x=115cm, y=0.48cm, font=\footnotesize]
     % run-to-run variation of the LDS
     \fill[gray!20] (0,-0.2) rectangle (0.007,6.0);
@@ -395,6 +526,17 @@
       \node[anchor=east, align=right] at (-0.002,\y) {\lab};
       \fill[\col!45] (0,\y+0.05) rectangle (\va,\y+0.55); \node[anchor=west, font=\scriptsize] at (\va+0.001,\y+0.3) {+\va};
       \fill[\col] (0,\y-0.55) rectangle (\vb,\y-0.05); \node[anchor=west, font=\scriptsize] at (\vb+0.001,\y-0.3) {+\vb};
+=======
+  \begin{tikzpicture}[x=55cm, y=0.62cm, font=\footnotesize]
+    \foreach \y/\lab/\v/\col in {
+        4/{Library, as provided (5 checkpoints)}/0.090/structure.fg,
+        3/{+ soft-threshold (missing step)}/0.092/red!75!black,
+        2/{Plain average, as in the paper}/0.101/orange!90!black,
+        1/{Library with 1 checkpoint only}/0.044/gray} {
+      \node[anchor=east, align=right] at (-0.004,\y) {\lab};
+      \fill[\col] (0,\y-0.32) rectangle (\v,\y+0.32);
+      \node[anchor=west] at (\v+0.002,\y) {\textbf{\v}};
+>>>>>>> fffaba334b1d1b721c6382e0a190e5427281e9ea
     }
     \draw[gray!60] (-0.05,2.3) -- (0.06,2.3);
     \node[anchor=west, font=\footnotesize\bfseries] at (-0.05,1.7) {A setting the paper does not give};
@@ -402,6 +544,7 @@
     \fill[structure.fg!45] (0,0.65) rectangle (0.046,1.15); \node[anchor=west, font=\scriptsize] at (0.047,0.9) {+0.046};
     \fill[structure.fg] (0,0.05) rectangle (0.051,0.55); \node[anchor=west, font=\scriptsize] at (0.052,0.3) {+0.051};
   \end{tikzpicture}
+<<<<<<< HEAD
   \par\vspace{1mm}
   \raggedright\scriptsize
   Light: first run; dark: second run. With checkpoints of one run, the rescaling weights them very unequally; with independent models, the effect is probably smaller. LDS of the library: 0.090 and 0.097 (0.091 with a seed). Confidence intervals over the test images: about $\pm 0.001$.
@@ -429,11 +572,39 @@
   ``Wrong file'': $200 \times 2{,}000$ scores instead of $50{,}000 \times 200$. Our tutorial runs (0.090, 0.097) lie between 1 and 10 models.
   \takeaway{Evaluation reproduced from the authors' files; 2 of the 5 files are wrong.}
 \end{frame}
+=======
+  \takeaway{Citations do not require reproducibility, but long-term usability does.}
+\end{frame}
+
+>>>>>>> fffaba334b1d1b721c6382e0a190e5427281e9ea
 
 % =====================================================================
 \section{Conclusion}
 \begin{frame}{Conclusion}
-  To be completed.
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Reproducibility of TRAK}
+        \small
+        \begin{itemize}
+          \item Open, promising method (ICML 2023, MIT)
+          \item Only \textbf{partial} reproducibility: missing scripts, unpinned env., Dropbox data (no DOI)
+          \item Built to \emph{apply} TRAK, not reproduce the paper --- typical of small academic teams
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Back to AI and copyright}
+        \small
+        \begin{itemize}
+          \item Measures a \textbf{mean effect} across many trainings
+          \item Computationally intractable today for large generative models
+          \item Legal use requires strict, durable reproducibility
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \vfill
+  \takeaway{Promising for research, not yet reproducible or scalable enough for copyright law.}
 \end{frame}
 
 \end{document}

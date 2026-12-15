@@ -20,7 +20,7 @@ The versions of these dependencies are not pinned: the installation file only re
 \subsection{Tests}
 The repository contains automatic tests, run with \texttt{pytest}. They are of two kinds.
 
-Most are unit tests: each one checks that a function still behaves as expected after a change of the code. For instance, \texttt{test\_jl} checks the statistical properties of the random projection. The tests that need a GPU are marked as such, so that they can be skipped on a computer without one.
+Most are unit tests, which check that a function still behaves as expected after a change of the code (for instance, \texttt{test\_jl} checks the statistical properties of the random projection).
 
 Two tests run the whole method: they download models trained by the authors, compute TRAK scores on CIFAR-2 and CIFAR-10, and evaluate them with the LDS. However, they only check that the LDS exceeds a low threshold (0.05 for CIFAR-10), whereas the paper reports values up to about 0.5 (Figure~\ref{fig:scatterplot_trak}). They therefore act as a failure detector: failing them reveals that the code is broken, but passing them only shows that the method does better than chance, not that the paper's results are obtained (Section~\ref{sec:3_labels}).
 
@@ -31,7 +31,7 @@ Ten versions of TRAK have been released, from version 0.1.0 (March 19, 2023) to 
 
 The code itself has no DOI: the README asks users to cite the ICML paper instead, with a BibTeX entry that contains no DOI.
 
-Software Heritage is a public archive that collects and preserves publicly available source code, and gives each archived version a persistent identifier, the SWHID, computed from its content \cite{colom_swhid}. The GitHub repository of TRAK is not archived there as such, but its ten versions are, through an indirect route: the index of Go packages (\texttt{pkg.go.dev}). When a Go command is given the address of a GitHub repository, the Go service copies each published version of this repository and lists it in its index, whatever the language of the code. The Python code of TRAK thus appears in this index, although it cannot be used in Go, and Software Heritage, which collects the content of this index, archived its ten versions on 5 June 2025. Only the files of each version are kept, not the git history between them, but the archived code is the authors' code, unchanged. The last version can therefore be cited with a persistent identifier, \texttt{swh:1:rel:5ecf0ee32b2da73e1c21b4766c09efa73113ef6d} \cite{swh_trak}. Neither the repository nor the documentation mentions this archive, and nothing indicates that the authors requested it.
+Software Heritage is a public archive that collects and preserves publicly available source code, and gives each archived version a persistent identifier, the SWHID, computed from its content \cite{colom_swhid}. The GitHub repository of TRAK is not archived there as such, but its ten versions are, through an indirect route: the index of Go packages (\texttt{pkg.go.dev}), which copies the published versions of any GitHub repository it is asked for, whatever its language, and which Software Heritage collects. The ten versions of TRAK were archived this way on 5 June 2025, without the git history but unchanged. The last version can therefore be cited with a persistent identifier, \texttt{swh:1:rel:5ecf0ee32b2da73e1c21b4766c09efa73113ef6d} \cite{swh_trak}. Neither the repository nor the documentation mentions this archive, and nothing indicates that the authors requested it.
 
 Apart from this indirect copy, TRAK relies on GitHub to keep its history. This is less reliable in the long term: the authors can still rewrite the history or delete versions, and preservation depends on a private company, as the shutdown of Google Code showed.
 
@@ -60,101 +60,6 @@ Versions & Can a precise version be cited? & No DOI for the code, but an indirec
 \end{table}
 
 % ------------------------------------------------------------------
-\section{Our experiments: running the authors' tutorial}
-\label{sec:experiment}
-
-The repository contains no script to rerun the experiments of the paper: the only notebook announced for this purpose, on CIFAR-2, was removed (Section~\ref{sec:3_labels}). We therefore started from the CIFAR-10 tutorial provided by the authors (the ``quickstart'' notebook) \cite{trak_quickstart}, the only script that runs the whole method, from training a model to evaluating its scores.
-
-From this tutorial, we ran four experiments, each presented where it is used:
-\begin{itemize}
-    \item running the tutorial as it is, to obtain TRAK scores and their LDS (Sections~\ref{sec:install} and~\ref{sec:results});
-    \item a closer reading of these scores, image by image and for the frog example of the documentation (Section~\ref{sec:more_exp});
-    \item a measure of the effect of the differences between the paper and the code (Section~\ref{sec:gap_effects});
-    \item a test of repeatability, by running the tutorial twice with a fixed random seed (Section~\ref{sec:3_labels}).
-\end{itemize}
-We also evaluated the scores that the authors computed themselves with many independently trained models, and published separately (Section~\ref{sec:precomputed}). All these experiments are in a single notebook, available with its outputs in our repository \cite{our_repo}, together with the exact list of the packages installed. They were run on Google Colab, with a Tesla T4 GPU (15 GB), CUDA 13.0, Python 3.13 and PyTorch 2.14.1. As the tutorial sets no random seed, we ran it twice without a seed, on December 12 and 13, 2026, to measure how much the results vary from one run to another; the seeded runs date from December 12. The authors used more powerful A100 GPUs, so running times are not comparable.
-
-\subsection{Protocol and installation}
-\label{sec:install}
-
-\paragraph{Protocol.} The tutorial trains a ResNet-9 on CIFAR-10, computes the TRAK scores of the 10,000 test images, and evaluates them with the LDS, using reference results provided by the authors (the margins of models retrained on random halves of the training data). Instead of $M$ models trained on random parts of the data, as in Algorithm~1, the tutorial trains a single model on all the data and uses 5 checkpoints of this training run, saved at different epochs, as its $M = 5$ models, an option also discussed in the paper (Appendix~E.3). It is a lightweight version of the experiments of the paper (Table~\ref{tab:protocol}). The documentation also states that the tutorial trains three models, whereas the code trains only one.
-
-\begin{table}[H]
-\centering
-\begin{tabular}{lll}
-\hline
- & Paper (CIFAR-10) & Quickstart notebook \\
-\hline
-Number of models & varies, from 1 to 100 (Appendix~E.2) & 1 training run, 5 checkpoints \\
-Projection dimension $k$ & 20,000 & 4,096 \\
-Learning rate & 0.5 & 0.4 \\
-Soft-thresholding & yes (Appendix~A.2) & no \\
-\hline
-\end{tabular}
-\caption{Differences between the paper's setting \cite{original_paper} and the quickstart notebook.}
-\label{tab:protocol}
-\end{table}
-
-\paragraph{Installation.} The command given in the documentation \cite{faq}, \texttt{pip install traker[fast]}, installs TRAK together with its GPU module \texttt{fast\_jl}, which must be compiled during the installation. This compilation fails for two reasons, which we fixed with one change each (Table~\ref{tab:install}). Part~0 of our notebook was added for this purpose: it documents these failures and their fixes step by step, from the official command and its error to the corrected compilation.
-
-\begin{table}[H]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Problem} & \textbf{Fix} \\
-\midrule
-\texttt{fast\_jl} needs PyTorch to be compiled, but does not declare it: recent versions of pip compile each package in an isolated environment, where PyTorch is missing & Option \texttt{-{}-no-build-isolation}, to compile in the environment where PyTorch is installed \\
-\addlinespace
-The module targets a GPU generation (7.0) that CUDA 13 no longer supports & Generation 7.5, that of our T4 \\
-\bottomrule
-\end{tabularx}
-\caption{Why the documented installation fails, and how we fixed it.}
-\label{tab:install}
-\end{table}
-
-These two changes only affect the compilation, not the computations, and are our only modifications of the authors' code. TRAK can run without \texttt{fast\_jl}, more slowly, but the documented command installs both at once, so that the failure of the module blocks the whole installation. Less than three years after its last release, TRAK can thus no longer be installed as its documentation says, a direct consequence of the lack of maintenance noted in Section~\ref{sec:economic}.
-
-\subsection{Results}
-\label{sec:results}
-
-In both runs, the trained model reaches a test accuracy of 91.7\%. TRAK scores were computed for all 10,000 test images, and we obtain an LDS of 0.090 in the first run and 0.097 in the second. The documentation also shows, for three test images, the five most influential training images obtained by the authors, which we can compare to ours. For the airplane and the deer, our results are similar to theirs: the most influential images mostly belong to the same class and look alike. For the frog, however, the authors obtain five frogs, whereas our first run finds none and our second run three; Section~\ref{sec:more_exp} examines whether this is unusual.
-
-\paragraph{Interpretation.} Our LDS is low, but consistent with the paper. In its main figure (Figure~\ref{fig:scatterplot_trak}), TRAK's LDS on CIFAR-10 ranges from about 0.05 for the cheapest setting to about 0.53 for the most expensive one (in computation time), and our values of 0.090 and 0.097 lie between the two cheapest settings (about 0.05 and 0.11). It is also above the minimum value required by the authors' own tests (0.05). The gap with the paper's best results can be explained by our lightweight setting: a single training run instead of many models, smaller compressed gradients, and no soft-thresholding. Section~\ref{sec:gap_effects} measures the effect of some of these differences.
-
-\subsection{Reading the scores}
-\label{sec:more_exp}
-We analysed the scores of our two runs further, without retraining any model (second part of our notebook). The values of the second run are given in parentheses.
-
-\paragraph{Image by image.} The LDS is the average of 10,000 correlations, one per test image. This correlation is positive for 99.9\% (99.98\%) of the test images: TRAK's predictions almost always go in the right direction, but weakly. It also varies with the class, from 0.057 on average for automobiles to 0.131 for dogs in the first run, and from 0.067 for frogs to 0.121 for cats in the second: the ranking of the classes itself depends on the run.
-
-\paragraph{The frog example.} Frogs are among the classes that TRAK explains least well in both runs: their average correlation is 0.067, and only 1.3 (1.7) of their five most influential training images are frogs on average. If these five images were drawn at random, the probability of drawing no frog would be 59\%, since frogs make up 10\% of the training set. In our runs, 31.5\% (20.8\%) of the test frogs have no frog among their five most influential images, and about 2\% (2.4\%) have five. Finding no frog for the test frog of the documentation, as in our first run, is therefore common with these settings, whereas the five frogs shown by the authors are a rare case. The five most influential images of this frog also change from one run to another (Section~\ref{sec:3_labels}).
-
-\subsection{The authors' precomputed scores}
-\label{sec:precomputed}
-Our runs use 5 checkpoints of a single training run, far from the many independently trained models of the paper, which we cannot afford to train. The authors, however, published separately, in a Colab notebook linked from the tutorial, scores they computed themselves on CIFAR-10: TRAK with 1, 10 and 100 models, influence functions with 10 models and datamodels with 50,000 models, together with their own evaluation of each \cite{trak_precomputed}. These scores are only given for 200 test images; the full test set is available ``by email''. We recomputed the LDS of these scores with the same reference files as above (fifth part of our notebook).
-
-Two of the five files do not contain what they announce: the scores of TRAK with 1 and 10 models do not have the dimensions of CIFAR-10 (200 $\times$ 2,000 instead of 50,000 $\times$ 200) and cannot be evaluated. The authors' evaluation files contain 2,000 bootstrap draws of the LDS, whose mean is the value they obtain. For the three files we can evaluate, we obtain the same values as the authors (Table~\ref{tab:precomputed}): their value lies in our 95\% confidence interval each time. For influence functions, 38 of the 200 test images have only zero scores; we ignore them.
-
-\begin{table}[H]
-\centering
-\begin{tabular}{lcc}
-\toprule
-Method (number of models) & Our LDS (95\% CI) & Authors \\
-\midrule
-TRAK (1) & not evaluable & 0.058 \\
-TRAK (10) & not evaluable & 0.161 \\
-TRAK (100) & 0.368 [0.358, 0.379] & 0.362 \\
-Influence functions (10) & 0.022 [0.018, 0.027] & 0.021 \\
-Datamodels (50,000) & 0.483 [0.472, 0.494] & 0.482 \\
-\bottomrule
-\end{tabular}
-\caption{LDS of the scores precomputed by the authors, on 200 test images of CIFAR-10. Our confidence intervals are obtained by bootstrap over the test images.}
-\label{tab:precomputed}
-\end{table}
-
-The evaluation of the paper is thus reproducible from the authors' artifacts, for the scores they actually provide. These values also place our runs: with 5 checkpoints of a single run, our LDS (0.090 and 0.097) lies between that of TRAK with 1 model (0.058) and with 10 independent models (0.161).
-
 \section{Pseudocode versus implementation}
 \label{sec:pseudocode}
 
@@ -164,18 +69,18 @@ The paper summarises TRAK in Algorithm~1 (Section~3.4, p.~11). It can be read in
 
 \paragraph{1. In each model $m = 1, \dots, M$ (lines 4 to 14).}
 \begin{itemize}
-    \item \textbf{Train the model} on a random part of $S$ (lines 5-6). Training several models smooths out the randomness of training, and training them on different parts of $S$ makes it possible to measure the effect of $z_i$ while varying the other examples present, which better handles duplicates (Section~3.2, step~4, of the paper, and Section~\ref{sec:general}). These parts are drawn once and for all, at the start.
-    \item \textbf{Compute and compress the gradients} (lines 7 and 10). For each training example $z_i$, and for the test example $z$, TRAK computes the gradient of the margin with respect to the parameters of the model: the direction in which the parameters should move to make the model more confident in the correct class. This gradient has as many values as the model has parameters, i.e.\ millions; it is multiplied by a random matrix to reduce it to $k$ values, a few thousand, which approximately preserves the comparisons between gradients. The result is denoted $\phi_i$ for $z_i$ and $\phi(z)$ for $z$. It is computed for all examples of $S$, including those that were not part of the training of this model: in theory, the formula only applies to examples seen by the model, but the paper notes that results are slightly better this way (Appendix~C.3).
+    \item \textbf{Train the model} on a random part of $S$ (lines 5-6), drawn once and for all at the start (see Section~\ref{sec:general} for why several models and several parts are used).
+    \item \textbf{Compute and compress the gradients} (lines 7 and 10). For each training example $z_i$, and for the test example $z$, TRAK computes the gradient of the margin with respect to the parameters of the model: the direction in which the parameters should move to make the model more confident in the correct class. This gradient has as many values as the model has parameters, i.e.\ millions; it is multiplied by a random matrix to reduce it to $k$ values, a few thousand, which approximately preserves the comparisons between gradients. The result is denoted $\phi_i$ for $z_i$ and $\phi(z)$ for $z$. It is computed for all examples of $S$, including those not seen by this model, which the paper finds slightly better (Appendix~C.3).
     \item \textbf{Compute the probabilities} (lines 8 and 11): $p_i$, the probability that the model gives to the correct class of $z_i$.
 \end{itemize}
 
 \paragraph{2. Combine into a score (line 15).} In a single model, the score of $z_i$ for $z$ would be
 \[ \phi(z)^\top \big(\Phi^\top\Phi\big)^{-1} \phi_i \times (1 - p_i), \]
-where $\Phi$ is the matrix stacking the compressed gradients of all training examples. The first factor \textbf{compares $z$ and $z_i$}: it is high if moving the model to be more confident for $z_i$ also makes it more confident for $z$, once what the other examples already contribute in the same direction has been removed, as in a linear regression. The second factor, $1 - p_i$, \textbf{weights $z_i$ by how much it still pulls the model}: an example that is already well classified ($p_i$ close to 1) barely changes the model any more. Mathematically, multiplying the gradient of the margin by $1 - p_i$ gives the gradient of the loss, which is what moves the model during training.
+where $\Phi$ is the matrix stacking the compressed gradients of all training examples. The first factor \textbf{compares $z$ and $z_i$}, once what the other examples contribute in the same direction has been removed, as in a linear regression. The second, $1 - p_i$, \textbf{weights $z_i$ by how much it still pulls the model}: multiplied by the gradient of the margin, it gives the gradient of the loss, which is nearly zero for an example already well classified.
 
 With $M$ models, the paper does not average these products model by model: it averages the two factors separately, then multiplies them, mainly for numerical stability (Section~3.2, step~4):
 \[ \tau(z, z_i) = \Big[\frac{1}{M}\sum_{m=1}^{M} (1 - p_i^{(m)})\Big] \times \Big[\frac{1}{M}\sum_{m=1}^{M} \phi^{(m)}(z)^\top \big(\Phi^{(m)\top}\Phi^{(m)}\big)^{-1} \phi_i^{(m)}\Big]. \]
-The weight $1 - p_i$ thus becomes an average over the models: a single weight per training example, which reduces the score of the examples that the models have, on average, already learned well.
+
 
 \paragraph{3. Soft-thresholding (line 16).} Scores whose absolute value is below a threshold $\lambda$ are set to zero, and the others are shrunk towards zero by $\lambda$. The idea is that only a few examples really matter for each prediction, and that small scores are mostly noise (Section~3.2, step~5).
 
@@ -189,7 +94,7 @@ We compared each line of Algorithm~1 with the code of the TRAK library itself, t
 \toprule
 \textbf{Step (lines)} & \textbf{Algorithm 1 (paper)} & \textbf{Library (code)} & \textbf{What the difference changes} \\
 \midrule
-Inputs and output (1--2) & Its list of inputs omits two parameters used later, the number of models $M$ and the threshold $\lambda$. It only computes scores between training images, and does not show how to explain a new image, which is the main use of TRAK & Works in two steps: the training images are processed once, then any new image can be explained later (\texttt{featurize} and \texttt{score}, \texttt{traker.py}, l.~371 and 528) & \cellcolor{effnone}None on the scores, but someone reimplementing TRAK from the paper must work out the second step \\
+Inputs and output (1--2) & Omits $M$ and $\lambda$ from its inputs, and does not show how to explain a new image (Section~\ref{sec:writing}) & Works in two steps: the training images are processed once, then any new image can be explained later (\texttt{featurize} and \texttt{score}, \texttt{traker.py}, l.~371 and 528) & \cellcolor{effnone}None on the scores, but someone reimplementing TRAK from the paper must work out the second step \\
 \addlinespace
 Training (4--6) & Trains $M$ separate models, each on a random part of the training data & Trains no model: the user provides them (\texttt{load\_checkpoint}, \texttt{traker.py}, l.~336). The tutorial provides 5 snapshots of a single model, saved during its training (checkpoints) & \cellcolor{effsmall}Not measured directly. With few snapshots, the LDS is low: about 0.045 with one, 0.090 to 0.097 with five \\
 \addlinespace
@@ -212,17 +117,71 @@ Soft-thresholding (16) & Final step: sets the smallest scores to zero, as they a
 
 Line numbers refer to commit \texttt{35f8446} of the library. On the positive side, the authors chose pseudo-random projections on purpose, so that experiments can be reproduced exactly (Appendix~B).
 
+\paragraph{Assessment.} A pseudocode should describe exactly what the code does, without hidden settings, and any pre- or post-processing or optimisation should be explained in the paper \cite{colom_writing}. TRAK only partly meets these requirements. The structure of Algorithm~1 is found in the library, and several differences have no effect on the scores. But three differences are neither reported nor justified in the paper: the last step of the algorithm is not implemented, the projection used on GPU is not the one of the pseudocode, and the rescaling of each model changes the average. Our measurements (Section~\ref{sec:gap_effects}) show that two of them change the results: the undescribed rescaling, with a stable effect, and the missing step, with an effect that depends on the run. Finally, Algorithm~1 is presented ``as implemented'': a reader may therefore believe that the library computes exactly the estimator of the paper, which is not the case.
+
+% ------------------------------------------------------------------
+\section{Our experiments}
+\label{sec:experiment}
+
+As no script reruns the experiments of the paper (Section~\ref{sec:3_labels}), we started from the CIFAR-10 tutorial provided by the authors (the ``quickstart'' notebook) \cite{trak_quickstart}, the only script that runs the whole method, from training a model to evaluating its scores.
+
+We first ran the tutorial and read its scores (Sections~\ref{sec:install} and~\ref{sec:results}), then measured, on these runs, the effect of the differences identified in Section~\ref{sec:pseudocode} and the uncertainty of these measurements (Sections~\ref{sec:gap_effects} and~\ref{sec:uncertainty}). By fixing the random seed, we also checked that two runs of the tutorial become identical; this test of repeatability is presented in Section~\ref{sec:3_labels}.
+
+The tutorial, however, only uses 5 checkpoints of a single training run, far from the settings of the paper. To get closer to its results, we therefore also evaluated scores that the authors computed with many independent models (Section~\ref{sec:precomputed}).
+
+All these experiments are in a single notebook, available with its outputs in our repository \cite{our_repo}, together with the versions of the packages used. They were run on Google Colab (Tesla T4 GPU, CUDA 13.0, Python 3.13, PyTorch 2.14.1), whereas the authors used A100 GPUs. As the tutorial sets no random seed, we ran it twice without a seed, in December 2026, to measure how much the results vary from one run to another.
+
+\subsection{Protocol and installation}
+\label{sec:install}
+
+\paragraph{Protocol.} The tutorial trains a ResNet-9 on CIFAR-10, computes the TRAK scores of the 10,000 test images, and evaluates them with the LDS, using reference results provided by the authors (the margins of models retrained on random halves of the training data). It is a lightweight version of the experiments of the paper: 5 checkpoints of a single training run as its $M = 5$ models (an option discussed in Appendix~E.3), a learning rate of 0.4 instead of 0.5, compressed gradients of 4,096 values instead of 20,000, and no soft-thresholding (Section~\ref{sec:experimental_setup}). The documentation also states that the tutorial trains three models, whereas the code trains only one.
+
+
+
+\paragraph{Installation.} The command given in the documentation \cite{faq}, \texttt{pip install traker[fast]}, fails: the GPU module \texttt{fast\_jl}, which must be compiled during the installation, no longer compiles, for two reasons (Table~\ref{tab:install}). As the command installs TRAK and this module together, this failure blocks the whole installation. We fixed each problem with one change, documented step by step in part~0 of our notebook. These two changes only affect the compilation, not the computations.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Problem} & \textbf{Fix} \\
+\midrule
+\texttt{fast\_jl} needs PyTorch to be compiled, but does not declare it: recent versions of pip compile each package in an isolated environment, where PyTorch is missing & Option \texttt{-{}-no-build-isolation}, to compile in the environment where PyTorch is installed \\
+\addlinespace
+The module targets a GPU generation (7.0) that CUDA 13 no longer supports & Generation 7.5, that of our T4 \\
+\bottomrule
+\end{tabularx}
+\caption{Why the documented installation fails, and how we fixed it.}
+\label{tab:install}
+\end{table}
+
+Less than three years after its last release, TRAK can thus no longer be installed as its documentation says, a consequence of the lack of maintenance noted in Section~\ref{sec:economic}. The first of these two problems has been reported to the authors since May 2024, in an issue that is still open \cite{trak_issue69}.
+
+\subsection{Results and reading of the scores}
+\label{sec:results}
+
+In both runs, the trained model reaches a test accuracy of 91.7\%. TRAK scores were computed for all 10,000 test images, and we obtain an LDS of 0.090 in the first run and 0.097 in the second. The documentation also shows, for three test images, the five most influential training images obtained by the authors, which we can compare to ours. For the airplane and the deer, our results are similar to theirs: the most influential images mostly belong to the same class and look alike. For the frog, however, the authors obtain five frogs, whereas our first run finds none and our second run three; we examine below whether this is unusual.
+
+\paragraph{Interpretation.} Our LDS is low, but consistent with the paper. In its main figure (Figure~\ref{fig:scatterplot_trak}), TRAK's LDS on CIFAR-10 ranges from about 0.05 for the cheapest setting to about 0.53 for the most expensive one (in computation time), and our values of 0.090 and 0.097 lie between the two cheapest settings (about 0.05 and 0.11). It is also above the minimum value required by the authors' own tests (0.05). The gap with the paper's best results can be explained by our lightweight setting: a single training run instead of many models, smaller compressed gradients, and no soft-thresholding. Section~\ref{sec:gap_effects} measures the effect of some of these differences.
+
+\paragraph{Reading the scores.}\label{sec:more_exp} We analysed these scores further, without retraining any model (second part of our notebook); the values of the second run are given in parentheses. The LDS is the average of 10,000 correlations, one per test image. This correlation is positive for 99.9\% (99.98\%) of the test images: TRAK's predictions almost always go in the right direction, but weakly. It also varies with the class, from 0.057 on average for automobiles to 0.131 for dogs in the first run, and from 0.067 for frogs to 0.121 for cats in the second: the ranking of the classes itself depends on the run.
+
+\paragraph{The frog example.} Frogs are among the classes that TRAK explains least well in both runs: their average correlation is 0.067, and only 1.3 (1.7) of their five most influential training images are frogs on average. If these five images were drawn at random, the probability of drawing no frog would be 59\%, since frogs make up 10\% of the training set. In our runs, 31.5\% (20.8\%) of the test frogs have no frog among their five most influential images, and about 2\% (2.4\%) have five. Finding no frog for the test frog of the documentation, as in our first run, is therefore common with these settings, whereas the five frogs shown by the authors are a rare case.
+
 \subsection{Effect of the differences}
 \label{sec:gap_effects}
-We measured the effect of three of these differences on our two runs of Section~\ref{sec:experiment}, without retraining any model (third part of our notebook). The values of the second run are given in parentheses; the uncertainty of these measurements is discussed at the end of this section.
+We measured the effect of three of the differences of Section~\ref{sec:pseudocode} on our two runs, without retraining any model (third part of our notebook). The values of the second run are given in parentheses; the uncertainty of these measurements is discussed in Section~\ref{sec:uncertainty}.
 
-\paragraph{Soft-thresholding.} The last step of Algorithm~1, which the library does not implement, assumes that only a few training images really matter for each prediction, and that small scores are mostly noise. For each test image, it therefore keeps only the scores that are largest in absolute value among its 50,000 final scores, whether positive or negative. The other scores are set to zero, and the scores kept are brought closer to zero by the value of the threshold (Appendix~A.2, Equation~16). The paper chooses the threshold by cross-validation; we instead tried several numbers $k$ of scores kept per test image, then recomputed the LDS each time. The LDS goes from 0.090 (0.097) without thresholding to 0.092 (0.107) at best, when 1,000 to 2,000 scores are kept, and decreases when fewer are kept (0.081 and 0.095 with 50). As the best $k$ is chosen on the same data used to compute the LDS, we also measured the gain for $k = 1{,}000$, fixed in advance (the value used by the paper for ImageNet): it is $+0.002$ ($+0.009$). The missing step thus improves the results, but by an amount that depends on the run.
+\paragraph{Soft-thresholding.} We applied the missing last step of Algorithm~1 (Section~\ref{sec:method}) to the scores of the library. Following Appendix~A.2, for each test image we keep the $k$ scores that are largest in absolute value, positive or negative, shrunk by the threshold, and set the others to zero. The paper chooses the threshold by cross-validation; we instead tried several values of $k$. The LDS goes from 0.090 (0.097) without thresholding to 0.092 (0.107) at best, when 1,000 to 2,000 scores are kept, and decreases when fewer are kept (0.081 and 0.095 with 50). As the best $k$ is chosen on the same data used to compute the LDS, we also measured the gain for $k = 1{,}000$, fixed in advance (the value used by the paper for ImageNet): it is $+0.002$ ($+0.009$). The missing step thus improves the results, but by an amount that depends on the run.
 
 \paragraph{Number of checkpoints.} Instead of $M$ models trained separately, the tutorial uses 5 checkpoints of a single training run. We did not compare these two options, which would require training several models. We only measured the effect of the number of checkpoints used: with the first 1, 2, 3, 4 and 5 checkpoints, the LDS rises from 0.044 to 0.064, 0.074, 0.082 and 0.090 (from 0.046 to 0.070, 0.082, 0.089 and 0.097), without levelling off.
 
-\paragraph{Plain versus weighted average.} In the formula of the paper, the score of a model does not depend on the norm of its gradients: the scores of the different models are on the same scale, and the plain average makes them count equally. The code, however, divides the matrix $(\Phi^\top\Phi)^{-1}$ of each model by the mean absolute value of its coefficients, to stay within the range of 16-bit computations. As this number differs from one model to another, the models no longer count equally: those whose gradients have a larger norm weigh more. In our first run, the five checkpoints weigh 5.8\%, 11.5\%, 20.8\%, 29.2\% and 32.7\% (6.3\% to 32.7\% in the second), instead of 20\% each. With the plain average of the paper, the scores change (correlation of 0.91 with those of the library, over 50 million pairs of images) and the LDS rises from 0.090 to 0.101 (from 0.097 to 0.109). Dividing all the matrices by the same number would probably have avoided this effect.
+\paragraph{Plain versus weighted average.} In the paper, the scores of the different models are on the same scale, and the plain average makes them count equally. The code, however, divides the matrix $(\Phi^\top\Phi)^{-1}$ of each model by the mean absolute value of its coefficients, to stay within the range of 16-bit computations. As this number differs from one model to another, the models no longer count equally: those whose gradients have a larger norm weigh more. In our first run, the five checkpoints weigh 5.8\%, 11.5\%, 20.8\%, 29.2\% and 32.7\% (6.3\% to 32.7\% in the second), instead of 20\% each. With the plain average of the paper, the scores change (correlation of 0.91 with those of the library, over 50 million pairs of images) and the LDS rises from 0.090 to 0.101 (from 0.097 to 0.109). Dividing all the matrices by the same number would probably have avoided this effect. These weights are so unequal because our checkpoints come from different epochs, where the gradients have different sizes; with independently trained models, as in the paper, they would probably be closer, and the effect smaller. We could not check it.
 
-\paragraph{Uncertainty of these measurements.} These effects are small, so we checked that they exceed the uncertainty of the measurement, which has two sources. The first is the choice of test images: we estimated it by bootstrap, by resampling the 10,000 test images with replacement 2,000 times; for the differences between two variants, the bootstrap is paired, both variants being evaluated on the same resampled images. The second is the randomness of training, since the tutorial sets no seed: we estimated it by comparing our two runs, and the seeded run of Section~\ref{sec:3_labels}. Table~\ref{tab:uncertainty} gives the results.
+\subsection{Uncertainty of these measurements}
+\label{sec:uncertainty}
+The effects of Section~\ref{sec:gap_effects} are small, so we checked that they exceed the uncertainty of the measurement, which has two sources. The first is the choice of test images, which we estimated by bootstrap (2,000 resamplings of the 10,000 test images, paired for the differences between two variants). The second is the randomness of training, which we estimated by comparing our two runs and the seeded run of Section~\ref{sec:3_labels}. Table~\ref{tab:uncertainty} gives the results.
 
 \begin{table}[H]
 \centering
@@ -245,47 +204,79 @@ Soft-thresholding ($k = 1{,}000$) $-$ library & $+0.002$ & $+0.009$ & [0.009, 0.
 
 Three observations follow. First, the randomness of training matters much more than the choice of test images: the LDS of the library varies by about 0.007 from one run to another (0.090, 0.097, and 0.091 with a seed), whereas its confidence interval over the test images is only $\pm 0.001$. Second, the effect of the rescaling is stable: $+0.011$ in both runs, far from 0. It is our most robust result. Third, the effect of soft-thresholding is positive in both runs, but its size varies by a factor of four, and is of the same order as the variation of the LDS between runs: two runs are not enough to estimate it precisely.
 
-\paragraph{Assessment.} A pseudocode should describe exactly what the code does, without hidden settings, and any pre- or post-processing or optimisation should be explained in the paper \cite{colom_writing}. TRAK only partly meets these requirements. The structure of Algorithm~1 is found in the library, and several differences have no effect on the scores. But three differences are neither reported nor justified in the paper: the last step of the algorithm is not implemented, the projection used on GPU is not the one of the pseudocode, and the rescaling of each model changes the average. Our measurements show that two of them change the results: the undescribed rescaling, with a stable effect, and the missing step, with an effect that depends on the run. Finally, Algorithm~1 is presented ``as implemented'': a reader may therefore believe that the library computes exactly the estimator of the paper, which is not the case.
+\subsection{The authors' precomputed scores}
+\label{sec:precomputed}
+
+\paragraph{What the authors provide.} In a Colab notebook linked from the tutorial, the authors publish five files of scores they computed themselves on CIFAR-10, for 200 test images \cite{trak_precomputed}:
+\begin{itemize}
+    \item three files for TRAK, with $M = 1$, $10$ and $100$ independently trained models, which show how its quality grows with the number of models;
+    \item two files for the methods the paper compares TRAK with: influence functions, computed with 10 models, a classic but less accurate method; and datamodels, computed with 50,000 models, the most accurate but also the most expensive method, which serves as a reference.
+\end{itemize}
+For each file, they also give the LDS they obtained.
+
+\paragraph{What we did.} We cannot recompute these scores, which require training up to 100 models. We did, however, recompute their LDS, with the same reference files as for our own runs (fifth part of our notebook). We thus check the evaluation step, not the computation of the scores.
+
+\paragraph{What we find.}
+\begin{itemize}
+    \item \textbf{Two of the five files cannot be used}: those of TRAK with $M = 1$ and $M = 10$ do not have the dimensions of CIFAR-10. The growth of the LDS with $M$ can therefore not be checked.
+    \item \textbf{For the three others, we obtain the values of the authors} (Table~\ref{tab:precomputed}), each time within our confidence interval.
+    \item \textbf{Our own runs} (LDS of 0.090 and 0.097, with 5 checkpoints of a single training run) lie between TRAK with $M = 1$ (0.058) and with $M = 10$ independent models (0.161).
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Method (number of models) & Our LDS (95\% CI) & Authors \\
+\midrule
+TRAK ($M = 1$) & not usable & 0.058 \\
+TRAK ($M = 10$) & not usable & 0.161 \\
+TRAK ($M = 100$) & 0.368 [0.358, 0.379] & 0.362 \\
+Influence functions (10) & 0.022 [0.018, 0.027] & 0.021 \\
+Datamodels (50,000) & 0.483 [0.472, 0.494] & 0.482 \\
+\bottomrule
+\end{tabular}
+\caption{LDS of the scores precomputed by the authors, on 200 test images of CIFAR-10 (the full test set is available ``by email''). ``Not usable'': the file contains $200 \times 2{,}000$ values instead of $50{,}000 \times 200$. Our confidence intervals are obtained by bootstrap over the test images; the authors' values are the means of their own 2,000 bootstrap draws. For influence functions, 38 test images have only zero scores and are ignored.}
+\label{tab:precomputed}
+\end{table}
+
+The evaluation step of the paper is thus reproducible from the authors' files, when they are correct. The computation of the scores itself remains out of our reach.
 
 \section{Reproducibility according to the ACM definitions}
 \label{sec:3_labels}
 
-The ACM distinguishes three levels of reproducibility \cite{acm_badging}: repeatability, reproducibility and replicability. We assess each of them for TRAK, using the artifacts listed in Section~\ref{sec:artifacts}.
+The ACM distinguishes three levels of reproducibility \cite{acm_badging}: repeatability, reproducibility and replicability. We assess each of them for TRAK, using the artifacts listed in Section~\ref{sec:artifacts} and the results of the previous sections.
 
-\paragraph{Repeatability.} An experiment is repeatable if the same team obtains the same results by rerunning it with the same setup. The experiments of the paper involve randomness: the models are trained from random initialisations, on random subsets of the data, and the gradients are compressed with a random projection. The code fixes the seed of the projection, but the paper does not say whether the training was seeded. If the authors reran their experiments, they would therefore obtain close but not identical scores: the paper's results can be expected to be repeatable statistically, not exactly. The authors' experiments cannot be rerun from the repository (see below), but we tested the repeatability of the tutorial ourselves (fourth part of our notebook).
+\paragraph{Repeatability.} An experiment is repeatable if the same team obtains the same results by rerunning it with the same setup. The paper does not say whether its training runs were seeded (only the projection is), so its results can be expected to be repeatable statistically, not exactly. As they cannot be rerun from the repository, we tested the repeatability of the tutorial (fourth part of our notebook).
 
-The tutorial sets no random seed. We added one, fixing the seed of Python, NumPy and PyTorch and asking for deterministic GPU computations, and ran the whole tutorial twice, in the same environment and in empty folders. The two runs are identical, bit for bit: same weights of the trained model, same scores, same LDS (0.091) and same most influential images. Once the seed is fixed, the tutorial is therefore exactly repeatable on the same hardware and software, which the authors' notebook does not allow.
+The tutorial sets no random seed. We added one, with deterministic GPU computations, and ran the whole tutorial twice in empty folders. The two runs are identical, bit for bit: same weights, same scores, same LDS (0.091) and same most influential images. Once the seed is fixed, the tutorial is thus exactly repeatable on the same hardware and software. Without a seed, the LDS varies little (0.090 and 0.097), but the five most influential images of the test frog change: none is a frog in our first run, three in our second run and in the seeded run, five in the documentation. The summary measure is thus fairly stable from one run to another, whereas the attribution of a given prediction is not. One practical point also matters: if the folder where TRAK stores its intermediate results already contains results for the same models, the library silently reuses them. Rerunning the tutorial in the same session therefore does not repeat the experiment, unless the folder is deleted first.
 
-Comparing this seeded run with our two runs without a seed (Section~\ref{sec:experiment}) shows what the absence of a seed changes. The LDS varies little (0.091 with the seed, 0.090 and 0.097 without), but the explanation of a given image varies more: among the five most influential training images of the test frog, our first run finds no frog, our second run and the seeded run three, and the documentation five. The summary measure of the paper is thus fairly stable from one training run to another, whereas the attribution of a given prediction is not. One practical point also matters: TRAK stores its intermediate results in a folder, and if this folder already contains results for the same models, the library silently reuses them instead of recomputing them. Rerunning the tutorial in the same session therefore does not repeat the experiment, unless the folder is deleted first.
-
-\paragraph{Reproducibility.} An experiment is reproducible if a different team obtains the same results using the authors' artifacts (code and data). The authors provide the code, the datasets are public, and the reference results needed to compute the LDS are available for CIFAR-10. However, several obstacles prevent another team from obtaining the paper's results:
+\paragraph{Reproducibility.} An experiment is reproducible if a different team obtains the same results using the authors' artifacts (code and data). The code, the public datasets and the reference results of the LDS for CIFAR-10 are available, and part of the results can indeed be obtained again: the tutorial runs once its installation is fixed (Section~\ref{sec:results}), and the evaluation of the paper is reproduced from the scores the authors published (Section~\ref{sec:precomputed}). Three obstacles, however, prevent another team from obtaining the paper's results themselves:
 \begin{enumerate}
-    \item \textbf{No script reproduces the paper's results.} The examples in the repository only demonstrate how to use the library, and the tests only check a minimum LDS from three of the authors' models. The only artifact presented as reproducing results, a notebook for CIFAR-2 announced in the paper (Appendix~A.1), was removed in June 2023 (commit \texttt{1ec07a1}); moreover, its last version loads models and results from the authors' internal servers, so that it could not be run by another team even before its removal.
-    \item \textbf{The computational cost is high.} Even with such a script, the evaluation alone is very costly: the paper's protocol trains five models on each of 100 random halves of the training data, i.e.\ 500 models (Section~4.1), and the quickstart notebook states that the reference files it uses come from 10,000 trained models (the files themselves contain 6,011 random halves). The large-scale experiments (ImageNet, BERT, CLIP) are also out of reach for a small team.
-    \item \textbf{The code does not contain the whole method of the paper.} The last step of Algorithm~1, soft-thresholding, is not implemented in the library: the scores are saved directly after averaging, in the function \texttt{finalize\_scores} of \texttt{traker.py}. Yet the paper uses this step for its results on CIFAR-10 and ImageNet (Appendix~A.2), although its effect is small in our setting (Section~\ref{sec:gap_effects}).
-    \item \textbf{The code no longer installs as documented.} Even using the authors' code now requires workarounds: the documented installation no longer works on a current environment, as our experiment shows (Section~\ref{sec:experiment}).
+    \item \textbf{No script reproduces them.} The examples only demonstrate how to use the library, and the tests only check a minimum LDS (Section~\ref{sec:criteria}). The only artifact presented as reproducing results, a notebook for CIFAR-2 announced in the paper (Appendix~A.1), was removed in June 2023 (commit \texttt{1ec07a1}); its last version, moreover, loads models and results from the authors' internal servers, so that it could not be run by another team even before its removal.
+    \item \textbf{The computational cost is high.} The evaluation alone trains 500 models in the paper's protocol (Section~4.1); the quickstart notebook even states that its reference files come from 10,000 models, although they contain 6,011 random halves. The large-scale experiments (ImageNet, BERT, CLIP) are out of reach for a small team.
+    \item \textbf{The code is not the paper's method, and no longer installs as documented.} The last step of Algorithm~1 is missing from the library (Section~\ref{sec:pseudocode}), and the documented installation fails on a current environment (Section~\ref{sec:install}).
 \end{enumerate}
-TRAK's pipeline can thus be rerun, and the evaluation of the paper can be reproduced from the scores the authors precomputed, when the files are correct (Section~\ref{sec:precomputed}). But computing these scores again is out of our reach, so that the paper's results are only partially reproducible.
+The paper's results are thus only partially reproducible.
 
-\paragraph{Replicability.} An experiment is replicable if a different team obtains equivalent results by re-implementing the method from the paper alone, without the authors' code. The paper is fairly complete for this purpose: Algorithm~1 describes every step, and Appendix~A gives the settings of each experiment. Such a team would however face three difficulties:
+\paragraph{Replicability.} An experiment is replicable if a different team obtains equivalent results by re-implementing the method from the paper alone. Algorithm~1 describes every step, and Appendix~A gives the settings of each experiment. Such a team would however not obtain exactly the same algorithm as the library, for the reasons detailed in Section~\ref{sec:pseudocode}:
 \begin{enumerate}
-    \item \textbf{Some settings are not given.} The number of models trained is missing for most experiments (Table~A.1), although it strongly affects the results: in our run, the LDS doubles from one to five checkpoints (Section~\ref{sec:gap_effects}). The value of the soft-thresholding threshold is not given either (Appendix~A.2).
-    \item \textbf{The projection is not specified.} Algorithm~1 compresses the gradients with a random matrix whose coefficients follow a normal (Gaussian) distribution. Appendix~B states that the library can also use coefficients equal to $-1$ or $+1$, but does not say which of the two options was used in the paper's experiments. By default, the code uses the second one on GPU.
-    \item \textbf{One step of the code is not described in the paper.} To combine several models, the paper takes a plain average of their scores: each model counts equally. The code first divides the computations of each model by a number specific to that model, to avoid numerical precision problems, since computations are done with 16-bit numbers (\texttt{score\_computers.py}). As this number differs from one model to another, some models end up counting more than others in the average. A team starting from the paper would take a plain average, and would therefore not obtain the same scores: in our runs, the plain average gives an LDS higher by 0.011 (Section~\ref{sec:gap_effects}).
+    \item \textbf{Some settings are not given}: the number of models for most experiments (Table~A.1), although the LDS doubles from one to five checkpoints in our runs (Section~\ref{sec:gap_effects}), and the value of the soft-thresholding threshold (Appendix~A.2).
+    \item \textbf{The projection is not specified}: Appendix~B mentions two kinds of random matrices without saying which one was used in the experiments; the code uses the second one by default on GPU.
+    \item \textbf{One step of the code is not described}: the rescaling of each model before the average, which changes the scores (the plain average of the paper gives an LDS higher by 0.011 in our runs, an effect probably smaller with independently trained models).
 \end{enumerate}
-These differences are detailed line by line in Section~\ref{sec:pseudocode}.
 
 \section{Comparison with similar projects}
 \label{sec:comparison}
 We compare TRAK with two older methods whose code was also released, influence functions and TracIn, in terms of reproducibility and impact.
 
-\paragraph{Influence functions \cite{koh2017influence}.} The code of Koh and Liang is released on GitHub (806 stars and 184 forks in October 2026) \cite{influence_release}. It relies on TensorFlow 1.1, a version that is now obsolete, but the authors also provide a Docker image and a complete version of their experiments on CodaLab, a platform that runs them in a frozen environment, together with the data. The environment is thus declared and preserved: even if the code no longer works with current versions of the libraries, it can still be run in its original environment.
+\paragraph{Influence functions \cite{koh2017influence}.} The code of Koh and Liang is released on GitHub (806 stars and 184 forks in October 2026) \cite{influence_release}. It relies on TensorFlow 1.1, now obsolete, but the authors also provide a Docker image and their experiments on CodaLab, a platform that runs them in a frozen environment, with the data: the code can still be run in its original environment.
 
 \paragraph{TracIn \cite{pruthi_estimating_2020}.} Google's code is released under the Apache 2.0 License, mostly as Colab notebooks (249 stars and 19 forks in December 2026) \cite{tracin_repo}. The method has mainly been taken up by others: it is implemented in Captum, the interpretability library of PyTorch, in several variants (\texttt{TracInCP}, \texttt{TracInCPFast}, \texttt{TracInCPFastRandProj}) \cite{captum}.
 
-\paragraph{Reimplementations.} The dattri library, presented at NeurIPS 2024 \cite{dattri}, reimplements several data attribution methods, including influence functions, TracIn and TRAK, with a common evaluation protocol and pre-trained models. TRAK thus also exists outside its authors' code, which makes it possible to compare the two implementations.
+\paragraph{Reimplementations.} The dattri library \cite{dattri} reimplements influence functions, TracIn and TRAK with a common evaluation protocol: TRAK thus also exists outside its authors' code.
 
-\paragraph{Impact in numbers.} Table~\ref{tab:citations} compares the number of citations of the paper introducing TRAK with those of related methods. These numbers measure the impact of the papers, not the use of their code, and they grow with time: older papers have had more time to be cited.
+\paragraph{Impact in numbers.} Table~\ref{tab:citations} compares the number of citations of the paper introducing TRAK with those of related methods. They measure the impact of the papers, not the use of their code, and favour older papers.
 
 \begin{table}[H]
 \centering
@@ -306,4 +297,4 @@ D-TRAK \cite{zheng2024dtrak} & 2024 & 69 \\
 
 In about three and a half years, TRAK has been cited more than datamodels, an earlier method by the same lab, although it remains far from influence functions, which have become the reference of the field. Its impact as a paper thus contrasts with the activity of its repository, which has few external contributions and is barely maintained (Section~\ref{sec:further}).
 
-\paragraph{What the comparison shows.} Reproducibility does not seem to determine the impact of a paper: TRAK is widely cited although its code no longer installs as documented, and influence functions were already widely cited before their code became hard to run outside its original environment. It does, however, determine how long a method remains usable. The code of influence functions, tied to an obsolete version of TensorFlow, can still be run thanks to the Docker image and CodaLab, which preserve its environment. TRAK declares no frozen environment: it depends on the current versions of pip and CUDA, and this is precisely what made its installation fail in our experiment (Section~\ref{sec:experiment}). Finally, a method taken up in a library maintained by others, such as TracIn in Captum or TRAK in dattri, remains usable after its original repository has been abandoned.
+\paragraph{What the comparison shows.} Reproducibility does not seem to determine the impact of a paper: TRAK is widely cited although its code no longer installs as documented. It does, however, determine how long a method remains usable. The code of influence functions, tied to an obsolete version of TensorFlow, can still be run because its environment is preserved; TRAK declares no frozen environment, and depends on the current versions of pip and CUDA, which is precisely what made its installation fail in our experiment (Section~\ref{sec:install}). Finally, a method taken up in a library maintained by others, such as TracIn in Captum or TRAK in dattri, remains usable after its original repository has been abandoned.

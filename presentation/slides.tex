@@ -123,25 +123,100 @@
 
 \begin{frame}{TRAK in one example}
   \begin{columns}[c]
-    \begin{column}{0.6\textwidth}
-      \includegraphics[width=0.83\textwidth]{images/imagenet_figure.jpeg}\\[-1mm]
+    \begin{column}{0.70\textwidth}
+      \includegraphics[width=1.\textwidth]{images/imagenet_figure.jpeg}\\[-1mm]
       {\tiny Figure from the TRAK repository (ImageNet), MIT License}
     \end{column}
-    \begin{column}{0.38\textwidth}
-      \begin{block}{Reading the figure}
-        \footnotesize
-        \begin{itemize}
-          \item \textcolor{okgreen}{\boldmath$\tau > 0$}: same class, helps
-          \item \textcolor{bad}{\boldmath$\tau < 0$}: similar look, other class, hurts
-        \end{itemize}
+    \begin{column}{0.28\textwidth}
+      \begin{block}{TRAK Score}
+         \footnotesize Given:
+         \begin{itemize}
+         \item a training procedure \\
+         \item a training set $S = \{z_i\}$ \\
+         \item test examples $\{z\}$
+         \end{itemize}
+         Trak score $\tau(z, z_i)$: \\
+         \begin{itemize}
+         \item $\tau(z, z_i)$ > 0 means $z_i$ helps predict $z$,
+         \item $\tau(z, z_i)$ < 0 means hurts the correct prediction.
+         \end{itemize}
+     
       \end{block}
     \end{column}
   \end{columns}
   \vspace{1mm}
-  \begin{block}{Input and output}
-    \footnotesize training procedure, training set $S$, test examples\quad$\Rightarrow$\quad one score $\tau(z, z_i)$ per pair
-  \end{block}
-  \takeaway{Shared features (stripes) can \textbf{hurt} a prediction.}
+  % \begin{block}{Input and output}
+  %   \footnotesize training procedure, training set $S = \{z_i\}$, test examples $\{z\}$\quad$\Rightarrow$\quad one score $\tau(z, z_i)$ per pair \\
+  %   $\tau(z, z_i)$ > 0 means $z_i$ helps predict $z$, $\tau(z, z_i)$ < 0 means hurts the correct prediction.
+  % \end{block}
+  %\takeaway{Shared features (stripes) can \textbf{hurt} a prediction.}
+\end{frame}
+
+\begin{frame}{How TRAK works}
+  The TRAK score for a classifier with weights $\theta^*(S)$ (trained on $S$) is based on the "logit margin" of the correct class $f(z; \theta^*(S))$ for a test example $z$.
+  
+  \vspace{0.3cm}
+  \begin{columns}[T, onlytextwidth]
+    % Colonne gauche : les étapes
+    \begin{column}{0.60\textwidth}
+      \begin{itemize}
+        \item \textbf{Linearise} the model with respect to $\theta$ around $\theta^*$: locally, it behaves like a logistic regression $\Rightarrow$ closed-form approximation:
+        \[
+          \tau(z, z_i) \approx f(z; \theta^*(S)) - f(z; \theta^*(S \setminus \{z_i\}))
+        \]
+        which depends on $\nabla_\theta f(z; \theta^*)$, $\nabla_\theta f(z_i; \theta^*)$.
+        \vspace{0.2cm}
+        \item \textbf{Random projection:} in deep learning, $\dim(\theta)$ is huge $\Rightarrow$ project gradients.
+        \vspace{0.2cm}
+        \item \textbf{Average to get the final $\tau(z, z_i)$!}
+      \end{itemize}
+    \end{column}
+
+    % Colonne droite : schéma Taylor ordre 1
+    \begin{column}{0.38\textwidth}
+      \centering
+      \vspace{0.4cm}
+      \begin{tikzpicture}[scale=1.05, >=stealth]
+        % Axes
+        \draw[->, thick] (0,0) -- (4.2,0) node[below] {$\theta$};
+        \draw[->, thick] (0,0) -- (0,3.1) node[left] {$f(z; \theta)$};
+
+        % Courbe non-linéaire f(z; theta)
+        \draw[blue!75!black, very thick, domain=0.4:3.6, smooth]
+          plot (\x, {0.22*(\x - 0.5)^2 + 0.6});
+        \node[blue!75!black, font=\scriptsize, anchor=west] at (2.8, 2.75) {True model};
+
+        % Tangente (Taylor ordre 1) en theta* = 2.2
+        % f(2.2) = 1.236, f'(2.2) = 0.748
+        \draw[red!80!black, thick, dashed, domain=0.9:3.6]
+          plot (\x, {1.236 + 0.748*(\x - 2.2)});
+        \node[red!80!black, font=\scriptsize, anchor=west] at (2.7, 1.35) {Linear approx.};
+
+        % Point theta*
+        \draw[dotted, gray] (2.2, 0) -- (2.2, 1.236);
+        \fill[black] (2.2, 1.236) circle (2pt);
+        \node[below, font=\scriptsize] at (2.2, -0.3) {$\theta^*(S)$};
+
+        % Point voisin theta*(S \ {z_i})
+        \draw[dotted, gray] (3.0, 0) -- (3.0, 1.975);
+        \fill[blue!75!black] (3.0, 1.975) circle (1.5pt);
+        \fill[red!80!black] (3.0, 1.834) circle (1.5pt);
+        \node[below, font=\scriptsize] at (3.25, -0.02) {$\theta^*(S \setminus \{z_i\})$};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+\begin{frame}{How TRAK is evaluated}
+  TRAK is evaluated and compared to other data attribution scores based on the LDS (Linear Datamodeling Score). Idea: 
+  \begin{itemize}
+  \item A good data attribution score should have $f(z; \theta) \approx \sum_{i=1}^{\sharp S} \tau (z, z_i)$
+  
+  \item so we compute the (Spearman) correlation between the two: LDS.
+  \end{itemize}
+ \centering \includegraphics[width=0.7\textwidth]{images/scatterplot_trak.png}\\
+      {\tiny Figure from the TRAK repository, MIT License}
 \end{frame}
 
 \begin{frame}{How TRAK works and how it is evaluated}
@@ -165,13 +240,13 @@
       \end{block}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{block}{Evaluation: the LDS}
-        \footnotesize
-        Do the scores predict models trained on random halves of $S$?
-      \end{block}
+      % \begin{block}{Evaluation: the LDS}
+      %   \footnotesize LDS criterion
+      %   %Do the scores predict models trained on random halves of $S$?
+      % \end{block}
     \end{column}
   \end{columns}
-  \takeaway{A contribution \textbf{relative to the corpus}, judged by the authors' own metric.}
+  %\takeaway{A contribution \textbf{relative to the corpus}, judged by the authors' own metric.}
 \end{frame}
 
 \begin{frame}{Users and impact}
@@ -179,9 +254,8 @@
     \begin{column}{0.44\textwidth}
       \begin{block}{Users}
         \begin{itemize}
-          \item ML researchers
-          \item Engineers (debugging data)
-          \item Rights holders? Regulators?
+          \item ML researchers and Engineers
+          \item Rights holders?
         \end{itemize}
       \end{block}
       \begin{block}{TRAK on GitHub (Dec.\ 2026)}
@@ -205,7 +279,7 @@
       \end{block}
     \end{column}
   \end{columns}
-  \takeaway{Widely cited, rarely modified.}
+  %\takeaway{Widely cited, rarely modified.}
 \end{frame}
 
 \begin{frame}{Funding: who pays, and why?}
@@ -220,15 +294,15 @@
       \end{block}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{block}{Our interpretation}
-        Detect \textbf{manipulated} training data
-      \end{block}
+      % \begin{block}{Our interpretation}
+      %   Detect \textbf{manipulated} training data
+      % \end{block}
       \begin{block}{Maintenance}
         Last release: Jan.\ 2024\\ 170/203 commits by one author
       \end{block}
     \end{column}
   \end{columns}
-  \takeaway{Grant-funded software stalls when its authors move on.}
+  %\takeaway{Grant-funded software stalls when its authors move on.}
 \end{frame}
 
 \begin{frame}{Licenses and their consequences}
@@ -244,14 +318,14 @@
       \end{block}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{block}{Consequences}
-        \small
-        \begin{itemize}
-          \item Developers: easy to fork, rarely done
-          \item Companies: closed reuse allowed
-          \item Authors: adoption, but no citation required
-        \end{itemize}
-      \end{block}
+      % \begin{block}{Consequences}
+      %   \small
+      %   \begin{itemize}
+      %     \item Developers: easy to fork, rarely done
+      %     \item Companies: closed reuse allowed
+      %     \item Authors: adoption, but no citation required
+      %   \end{itemize}
+      % \end{block}
     \end{column}
   \end{columns}
   \takeaway{Open code, unlicensed data: results are hard to check.}
@@ -544,6 +618,76 @@
   \end{tabular}
   \takeaway{Evaluation reproducible; 2 of the 5 files are broken.}
 \end{frame}
+
+\begin{frame}{Reproducibility: ACM assessment}
+  \centering
+  \vspace{2mm}
+  \begin{tikzpicture}[
+      lvl/.style={draw=structure.fg, rounded corners, fill=structure.fg!10, align=center, font=\footnotesize, text width=3.1cm, minimum height=1.25cm, inner sep=4pt},
+      stat/.style={draw=orange!90!black, rounded corners, fill=orange!10, align=center, font=\footnotesize\bfseries, text width=2.4cm, minimum height=1.25cm, inner sep=4pt},
+      note/.style={draw=gray!60, rounded corners, fill=gray!6, align=left, font=\scriptsize, text width=6.1cm, minimum height=1.25cm, inner sep=5pt},
+      arr/.style={-{Stealth[length=2.4mm]}, thick, structure.fg}]
+    % Row 1: Repeatability
+    \node[lvl] (r1) {\textbf{Repeatability}\\ \scriptsize same team \& setup};
+    \node[stat, right=0.55cm of r1] (s1) {\mixed\ Statistical\\ \scriptsize\normalfont(exact if seeded)};
+    \node[note, right=0.55cm of s1] (n1) {Unseeded training; LDS stable ($\approx 0.091$) but top examples vary; folder cache silently reuses results.};
+
+    % Row 2: Reproducibility
+    \node[lvl, below=0.35cm of r1] (r2) {\textbf{Reproducibility}\\ \scriptsize new team, authors' code};
+    \node[stat, right=0.55cm of r2] (s2) {\mixed\ Partial};
+    \node[note, right=0.55cm of s2] (n2) {No paper script (CIFAR-2 NB removed); high cost (500--10k models); no soft-threshold.};
+
+    % Row 3: Replicability
+    \node[lvl, below=0.35cm of r2] (r3) {\textbf{Replicability}\\ \scriptsize new team, paper only};
+    \node[stat, right=0.55cm of r3] (s3) {\mixed\ Partial};
+    \node[note, right=0.55cm of s3] (n3) {Missing settings; unspecified projection; hidden per-model rescaling.};
+
+    \foreach \i in {1,2,3}{
+      \draw[arr] (r\i) -- (s\i);
+      \draw[arr] (s\i) -- (n\i);
+    }
+  \end{tikzpicture}
+  \takeaway{The pipeline runs with workarounds, but paper results are only partially reproducible.}
+\end{frame}
+
+\begin{frame}{Comparison with similar projects}
+  \centering
+  \vspace{2mm}
+  \begin{tikzpicture}[
+      meth/.style={draw=structure.fg, rounded corners, fill=structure.fg!10, align=center, font=\footnotesize, text width=3.2cm, minimum height=1.25cm, inner sep=4pt},
+      env/.style={draw=gray!60, rounded corners, fill=gray!6, align=center, font=\scriptsize, text width=4.3cm, minimum height=1.25cm, inner sep=4pt},
+      ok/.style={draw=green!50!black, rounded corners, fill=green!8, align=center, font=\scriptsize, text width=4.0cm, minimum height=1.25cm, inner sep=4pt},
+      warn/.style={draw=orange!90!black, rounded corners, fill=orange!10, align=center, font=\scriptsize, text width=4.0cm, minimum height=1.25cm, inner sep=4pt},
+      arr/.style={-{Stealth[length=2.4mm]}, thick, structure.fg}]
+    % Column headers
+    \node[font=\scriptsize\bfseries, text=structure.fg] (h1) at (0, 1.05) {Method (citations)};
+    \node[font=\scriptsize\bfseries, text=structure.fg] (h2) at (4.35, 1.05) {Preservation strategy};
+    \node[font=\scriptsize\bfseries, text=structure.fg] (h3) at (9.1, 1.05) {Usability in 2026};
+
+    % Row 1: Influence functions
+    \node[meth] (m1) at (0, 0) {\textbf{Influence functions}\\ \scriptsize 2017 --- 5{,}458 cit.};
+    \node[env] (e1) at (4.35, 0) {Obsolete TF 1.1, but\\ \textbf{Docker + CodaLab} frozen env.};
+    \node[ok] (u1) at (9.1, 0) {\good\ \textbf{Still runnable}\\ in its original environment};
+
+    % Row 2: TracIn
+    \node[meth] (m2) at (0, -1.6) {\textbf{TracIn}\\ \scriptsize 2020 --- 1{,}048 cit.};
+    \node[env] (e2) at (4.35, -1.6) {Integrated into \textbf{PyTorch Captum}};
+    \node[ok] (u2) at (9.1, -1.6) {\good\ \textbf{Maintained by others}\\ outside original repo};
+
+    % Row 3: TRAK
+    \node[meth] (m3) at (0, -3.2) {\textbf{TRAK}\\ \scriptsize 2023 --- $\approx$ 550 cit.};
+    \node[env] (e3) at (4.35, -3.2) {No frozen environment.};
+    \node[warn] (u3) at (9.1, -3.2) {\mixed\ \textbf{Original repo broken}\\ and unmaintained};
+
+    \foreach \i in {1,2,3}{
+      \draw[arr] (m\i) -- (e\i);
+      \draw[arr] (e\i) -- (u\i);
+    }
+  \end{tikzpicture}
+  \takeaway{Citations do not require reproducibility, but long-term usability does.}
+\end{frame}
+
+
 
 % =====================================================================
 \section{Conclusion}
